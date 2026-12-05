@@ -66,11 +66,14 @@ class SnapshotQuery {
 
     private void applyQueryParams() {
         if (queryParams.changedProperties().size() > 0) {
-            selectBuilder.append("AND (" +
+            selectBuilder.and("(" +
                     queryParams.changedProperties().stream()
-                            .map(it -> SNAPSHOT_CHANGED + " LIKE '%" + it + "%'")
+                            .map(it -> SNAPSHOT_CHANGED + " LIKE ?")
                             .collect(Collectors.joining(" OR ")) +
-                    ")");
+                    ")",
+                    queryParams.changedProperties().stream()
+                            .map(it -> stringParam("%" + it + "%"))
+                            .toArray(Parameter[]::new));
         }
 
         queryParams.from().ifPresent(from -> {
