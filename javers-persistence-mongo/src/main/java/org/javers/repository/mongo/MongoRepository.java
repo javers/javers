@@ -466,7 +466,7 @@ public class MongoRepository implements JaversRepository, ConfigurationAware {
             }
             if (params.authorLikeIgnoreCase().isPresent()) {
                 query = Filters.and(query, new BasicDBObject(COMMIT_AUTHOR,
-                        new BasicDBObject("$regex", ".*" + params.authorLikeIgnoreCase().get().toLowerCase(Locale.ROOT) + ".*").append("$options", "i")));
+                        new BasicDBObject("$regex", ".*" + RegexEscape.escape(params.authorLikeIgnoreCase().get().toLowerCase(Locale.ROOT)) + ".*").append("$options", "i")));
             }
             if (!params.commitProperties().isEmpty()) {
                 query = addCommitPropertiesFilter(query, params.commitProperties());
@@ -522,7 +522,7 @@ public class MongoRepository implements JaversRepository, ConfigurationAware {
                 new BasicDBObject(COMMIT_PROPERTIES,
                         new BasicDBObject("$elemMatch",
                                 new BasicDBObject("key", commitProperty.getKey())
-                                        .append("value", new BasicDBObject("$regex",".*" + commitProperty.getValue().toLowerCase(Locale.ROOT) + ".*").append("$options", "i"))))
+                                        .append("value", new BasicDBObject("$regex",".*" + RegexEscape.escape(commitProperty.getValue().toLowerCase(Locale.ROOT)) + ".*").append("$options", "i"))))
         ).collect(toImmutableList());
         return Filters.and(query, Filters.and(propertyFilters.toArray(new Bson[]{})));
     }
