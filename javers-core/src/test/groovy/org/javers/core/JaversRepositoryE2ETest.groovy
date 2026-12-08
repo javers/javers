@@ -1478,6 +1478,27 @@ class JaversRepositoryE2ETest extends Specification {
       snapshots.every{it.commitId == firstCommit.id || it.commitId == lastCommit.id}
     }
 
+    @Unroll
+    def "should not return snapshots outside of query scope when querying by CommitIds"() {
+        given:
+        javers.commit("a", new SnapshotEntity(id: 1, intProperty: 1))
+        def otherInstanceCommit = javers.commit("a", new SnapshotEntity(id: 2, intProperty: 2))
+        def otherClassCommit = javers.commit("a", dummyUser("Kazik"))
+
+        when:
+        def snapshots = javers.findSnapshots(createQuery(otherInstanceCommit.id, otherClassCommit.id))
+
+        then:
+        snapshots.isEmpty()
+
+        where:
+        createQuery << [
+            { otherInstance, otherClass -> byInstanceId(1, SnapshotEntity).withCommitId(otherInstance).build() },
+            { otherInstance, otherClass -> byInstanceId(1, SnapshotEntity).withCommitIds([otherInstance.valueAsNumber(), otherClass.valueAsNumber()]).build() },
+            { otherInstance, otherClass -> byClass(SnapshotEntity).withCommitId(otherClass).build() }
+        ]
+    }
+
     //CASE FOR ISSUE 958
     def "should query in parallel by commitIds with minor numbers"() {
         given: "there are commits with ids 1.0 and 1.01"

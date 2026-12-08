@@ -1,8 +1,6 @@
 package org.javers.repository.redis;
 
 import static java.util.Collections.emptyList;
-import static org.apache.commons.lang3.SerializationUtils.deserialize;
-import static org.apache.commons.lang3.SerializationUtils.serialize;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -68,8 +66,8 @@ public class JaversRedisRepository implements JaversRepository {
     public CommitId getHeadId() {
         try (final var jedis = jedisPool.getResource()) {
             final var headIdByteArray = jedis.get(JV_HEAD_ID);
-            return (CommitId) Optional.ofNullable(headIdByteArray)
-                    .map(a -> deserialize(a))
+            return Optional.ofNullable(headIdByteArray)
+                    .map(HeadIdCodec::decode)
                     .orElse(new CommitId(0, 0));
         }
     }
@@ -80,7 +78,7 @@ public class JaversRedisRepository implements JaversRepository {
         Validate.argumentsAreNotNull(commit);
         commit.getSnapshots().forEach(this::persist);
         try (final var jedis = jedisPool.getResource()) {
-            jedis.set(JV_HEAD_ID, serialize(commit.getId()));
+            jedis.set(JV_HEAD_ID, HeadIdCodec.encode(commit.getId()));
         }
     }
 

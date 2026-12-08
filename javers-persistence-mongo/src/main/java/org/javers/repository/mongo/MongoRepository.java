@@ -449,8 +449,8 @@ public class MongoRepository implements JaversRepository, ConfigurationAware {
                 query = Filters.and(query, Filters.lte(COMMIT_ID, params.toCommitId().get().valueAsNumber().doubleValue() + COMMIT_ID_PRECISION));
             }
             if (params.commitIds().size() > 0) {
-                query = Filters.or(params.commitIds().stream()
-                        .map(it -> commitIdFilter(it)).collect(Collectors.toList()));
+                query = Filters.and(query, Filters.or(params.commitIds().stream()
+                        .map(it -> commitIdFilter(it)).collect(Collectors.toList())));
             }
             if (params.version().isPresent()) {
                 query = Filters.and(query, createVersionQuery(params.version().get()));
