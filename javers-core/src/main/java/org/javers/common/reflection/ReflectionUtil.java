@@ -1,6 +1,7 @@
 package org.javers.common.reflection;
 
 import io.github.classgraph.ClassGraph;
+import io.github.classgraph.ScanResult;
 import org.javers.common.collections.Lists;
 import org.javers.common.collections.Sets;
 import org.javers.common.exception.JaversException;
@@ -177,12 +178,12 @@ public class ReflectionUtil {
 
     public static List<Class<?>> findClasses(Class<? extends Annotation> annotation, String... packages) {
         Validate.argumentsAreNotNull(annotation, packages);
-    	return new ClassGraph()
-                .whitelistPackages(packages)
+        try (ScanResult scanResult = new ClassGraph()
+                .acceptPackages(packages)
                 .enableAnnotationInfo()
-                .scan()
-                .getClassesWithAnnotation(annotation.getName())
-                .loadClasses();
+                .scan()) {
+            return scanResult.getClassesWithAnnotation(annotation.getName()).loadClasses();
+        }
     }
 
     public static Optional<Type> isConcreteType(Type javaType){
