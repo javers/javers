@@ -11,15 +11,15 @@ dependencies {
     api project(':javers-spring')
     api project(':javers-persistence-sql')
 
-    implementation "org.aspectj:aspectjweaver:$aspectjweaverVersion"
-    implementation "org.hibernate.orm:hibernate-core:$hibernateVersion"
-    optionalImplementation "org.springframework.data:spring-data-jpa:$springDataCommonsVersion"
+    implementation "org.aspectj:aspectjweaver"
+    implementation "org.hibernate.orm:hibernate-core"
+    optionalImplementation "org.springframework.data:spring-data-jpa"
 
-    testImplementation "org.springframework.security:spring-security-core:$springSecurityVersion"
+    testImplementation "org.springframework.security:spring-security-core"
 
-    testImplementation 'com.h2database:h2:1.4.184'
-    testImplementation "org.springframework:spring-orm:$springVersion"
-    testImplementation "org.springframework:spring-test:$springVersion"
+    testImplementation 'com.h2database:h2'
+    testImplementation "org.springframework:spring-orm"
+    testImplementation "org.springframework:spring-test"
     testImplementation "org.spockframework:spock-spring:$spockVersion"
-    testImplementation "org.springframework.boot:spring-boot-starter-data-jpa:$springBootVersion"
+    testImplementation "org.springframework.boot:spring-boot-starter-data-jpa"
 }

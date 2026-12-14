@@ -1,0 +1,6 @@
+# H2 2.x reserves VALUE (ShallowEntity.value), let Hibernate quote SQL keywords
+spring:
+  jpa:
+    properties:
+      hibernate:
+        auto_quote_keyword: true

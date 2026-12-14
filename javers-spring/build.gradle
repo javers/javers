@@ -10,24 +10,24 @@ javadoc {
 dependencies {
     api project(':javers-core')
 
-    implementation "org.aspectj:aspectjweaver:$aspectjweaverVersion"
+    implementation "org.aspectj:aspectjweaver"
 
-    optionalImplementation "org.springframework:spring-tx:$springVersion"
-    optionalImplementation "org.springframework:spring-context:$springVersion"
-    optionalImplementation "org.springframework.data:spring-data-commons:$springDataCommonsVersion"
-    optionalImplementation "org.springframework.security:spring-security-core:$springSecurityVersion"
+    optionalImplementation "org.springframework:spring-tx"
+    optionalImplementation "org.springframework:spring-context"
+    optionalImplementation "org.springframework.data:spring-data-commons"
+    optionalImplementation "org.springframework.security:spring-security-core"
 
     testImplementation project(path: ":javers-persistence-mongo", configuration: "testArtifacts")
     testImplementation project(':javers-persistence-mongo')
 
-    testImplementation "org.springframework.boot:spring-boot-starter-test:$springBootVersion"
-    testImplementation "org.springframework.boot:spring-boot-starter-data-mongodb:$springBootVersion"
+    testImplementation "org.springframework.boot:spring-boot-starter-test"
+    testImplementation "org.springframework.boot:spring-boot-starter-data-mongodb"
     testImplementation "org.spockframework:spock-core:$spockVersion"
     testImplementation "org.spockframework:spock-spring:$spockVersion"
 
     testImplementation "com.google.guava:guava:$guavaVersion"
-    testImplementation "org.testcontainers:testcontainers-spock:$testcontainers"
-    testImplementation "org.testcontainers:testcontainers-mongodb:$testcontainers"
+    testImplementation "org.testcontainers:testcontainers-spock"
+    testImplementation "org.testcontainers:testcontainers-mongodb"
 }
 
 task testJar(type: Jar) {
