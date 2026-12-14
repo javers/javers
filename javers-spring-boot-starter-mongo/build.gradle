@@ -7,20 +7,20 @@ dependencies {
     api project(':javers-spring-mongo')
     api project(':javers-persistence-mongo')
 
-    implementation "org.mongodb:mongodb-driver-sync:$mongoDbDriverVersion"
-    optionalImplementation "org.springframework.boot:spring-boot-starter-data-mongodb:$springBootVersion"
-    optionalImplementation "org.springframework.boot:spring-boot-configuration-processor:$springBootVersion"
+    implementation "org.mongodb:mongodb-driver-sync"
+    optionalImplementation "org.springframework.boot:spring-boot-starter-data-mongodb"
+    optionalImplementation "org.springframework.boot:spring-boot-configuration-processor"
 
     testImplementation project(path: ":javers-spring", configuration: "testArtifacts")
     testImplementation project(path: ":javers-persistence-mongo", configuration: "testArtifacts")
 
-    testImplementation "org.springframework.boot:spring-boot-starter-test:$springBootVersion"
-    testImplementation "org.springframework.boot:spring-boot-starter-data-mongodb:$springBootVersion"
-    testImplementation "org.springframework.security:spring-security-core:$springSecurityVersion"
+    testImplementation "org.springframework.boot:spring-boot-starter-test"
+    testImplementation "org.springframework.boot:spring-boot-starter-data-mongodb"
+    testImplementation "org.springframework.security:spring-security-core"
     testImplementation "org.spockframework:spock-spring:$spockVersion"
 
-    testImplementation "org.testcontainers:testcontainers-spock:$testcontainers"
-    testImplementation "org.testcontainers:testcontainers-mongodb:$testcontainers"
+    testImplementation "org.testcontainers:testcontainers-spock"
+    testImplementation "org.testcontainers:testcontainers-mongodb"
 
-    annotationProcessor "org.springframework.boot:spring-boot-configuration-processor:$springBootVersion"
+    annotationProcessor "org.springframework.boot:spring-boot-configuration-processor"
 }

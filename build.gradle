@@ -47,11 +47,25 @@ subprojects {
         }
     }
 
+    // Spring Boot BOM resolves versions inside the build only,
+    // it's not published, so javers POMs declare plain resolved versions (see versionMapping below)
+    configurations {
+        bom { canBeResolved = false; canBeConsumed = false }
+        matching { it.name.endsWith('Classpath') || it.name.endsWith('nnotationProcessor') }
+                .configureEach { extendsFrom bom }
+
+        // Boot BOM brings JUnit 6 (Java 17+), so tests of Java 11 modules resolve for Java 17, main code stays on Java 11
+        matching { it.name in ['testCompileClasspath', 'testRuntimeClasspath'] }
+                .configureEach { attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 17) }
+    }
+
     dependencies {
+        bom platform("org.springframework.boot:spring-boot-dependencies:$springBootVersion")
+
         testImplementation "org.spockframework:spock-core:$spockVersion"
         testImplementation "org.apache.groovy:groovy-all:$groovyVersion"
-        testImplementation 'org.apache.commons:commons-lang3:3.8.1'
-        testImplementation 'ch.qos.logback:logback-classic:1.4.5'
+        testImplementation 'org.apache.commons:commons-lang3'
+        testImplementation 'ch.qos.logback:logback-classic'
         testImplementation 'cglib:cglib-nodep:3.2.0'
         testImplementation 'org.objenesis:objenesis:2.1'
         testImplementation 'org.easytesting:fest-assert-core:2.0M10'
@@ -97,6 +111,12 @@ subprojects {
                 artifactId = project.name
 
                 from components.java
+
+                versionMapping {
+                    allVariants {
+                        fromResolutionResult()
+                    }
+                }
 
                 pom {
                     name = 'JaVers Library'

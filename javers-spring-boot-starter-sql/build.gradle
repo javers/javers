@@ -6,14 +6,14 @@ java {
 dependencies {
     api project(':javers-spring-jpa')
 
-    optionalImplementation "org.springframework.boot:spring-boot-starter-data-jpa:$springBootVersion"
-    optionalImplementation "org.springframework.boot:spring-boot-configuration-processor:$springBootVersion"
+    optionalImplementation "org.springframework.boot:spring-boot-starter-data-jpa"
+    optionalImplementation "org.springframework.boot:spring-boot-configuration-processor"
 
-    testImplementation "org.springframework.boot:spring-boot-starter-test:$springBootVersion"
-    testImplementation 'com.h2database:h2:1.4.187'
-    testImplementation "org.springframework.security:spring-security-core:$springSecurityVersion"
+    testImplementation "org.springframework.boot:spring-boot-starter-test"
+    testImplementation 'com.h2database:h2'
+    testImplementation "org.springframework.security:spring-security-core"
     testImplementation "org.spockframework:spock-spring:$spockVersion"
     testImplementation project(path: ":javers-spring", configuration: "testArtifacts")
 
-    annotationProcessor "org.springframework.boot:spring-boot-configuration-processor:$springBootVersion"
+    annotationProcessor "org.springframework.boot:spring-boot-configuration-processor"
 }

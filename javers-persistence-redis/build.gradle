@@ -5,15 +5,15 @@ java {
 
 dependencies {
     api project(":javers-core")
-    implementation "redis.clients:jedis:$jedisVersion"
-    implementation "org.apache.commons:commons-lang3:3.15.0"
+    implementation "redis.clients:jedis"
+    implementation "org.apache.commons:commons-lang3"
 
     testImplementation project(path: ":javers-core", configuration: "testArtifacts")
-    testImplementation "org.testcontainers:testcontainers:$testcontainers"
-    testImplementation "org.testcontainers:testcontainers-spock:$testcontainers"
-    testImplementation "org.testcontainers:testcontainers-junit-jupiter:$testcontainers"
-    testImplementation "org.awaitility:awaitility:4.2.1"
-    testImplementation "jakarta.persistence:jakarta.persistence-api:3.2.0"
+    testImplementation "org.testcontainers:testcontainers"
+    testImplementation "org.testcontainers:testcontainers-spock"
+    testImplementation "org.testcontainers:testcontainers-junit-jupiter"
+    testImplementation "org.awaitility:awaitility"
+    testImplementation "jakarta.persistence:jakarta.persistence-api"
     testImplementation "com.google.guava:guava:$guavaVersion"
     testImplementation "org.codehaus.gpars:gpars:1.2.0"
     
