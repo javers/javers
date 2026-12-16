@@ -1,0 +1,20 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "group:allNonMajor", "schedule:weekly"],
+  "minimumReleaseAge": "3 days",
+  "major": {
+    "dependencyDashboardApproval": true
+  },
+  "packageRules": [
+    {
+      "description": "ClassGraph 5.x needs Java 17 and 6.x Java 25, javers-core targets Java 11, see #1520",
+      "matchPackageNames": ["io.github.classgraph:classgraph"],
+      "allowedVersions": "<5"
+    },
+    {
+      "description": "groovyVersion and spockVersion have to follow the Groovy version of the Spring Boot BOM, see #1522",
+      "matchPackageNames": ["org.springframework.boot:*", "org.apache.groovy:*", "org.spockframework:*"],
+      "groupName": "Spring Boot, Groovy and Spock"
+    }
+  ]
+}
