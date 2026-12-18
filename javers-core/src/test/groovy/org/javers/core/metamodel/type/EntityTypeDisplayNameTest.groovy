@@ -7,6 +7,7 @@ import org.javers.core.MappingStyle
 import org.javers.core.metamodel.annotation.DiffIgnore
 import org.javers.core.metamodel.annotation.DisplayName
 import org.javers.core.metamodel.annotation.Id
+import org.javers.core.metamodel.annotation.Value
 import org.javers.core.metamodel.clazz.EntityDefinition
 import spock.lang.Specification
 import spock.lang.Unroll
@@ -131,6 +132,95 @@ class EntityTypeDisplayNameTest extends Specification {
 
         then:
         entity.displayNameProperties.isEmpty()
+    }
+
+    static class FullName {
+        String first
+        String last
+    }
+
+    static class TeamWithEntityName {
+        @Id Long id
+        Person name
+        String title
+    }
+
+    static class TeamWithValueObjectName {
+        @Id Long id
+        FullName name
+        String title
+    }
+
+    static class TeamWithCollectionName {
+        @Id Long id
+        List<String> name
+        String title
+    }
+
+    @Unroll
+    def "should guess only Primitive or Value properties as display name (#entityClass.simpleName)"() {
+        given:
+        def typeFactory = TypeFactoryTest.create(MappingStyle.FIELD)
+
+        when:
+        EntityType entity = typeFactory.create(new EntityDefinition(entityClass))
+
+        then:
+        entity.displayNameProperties*.name == ["title"]
+
+        where:
+        entityClass << [TeamWithEntityName, TeamWithValueObjectName, TeamWithCollectionName]
+    }
+
+    enum Rank { GOLD, SILVER }
+
+    static class TeamWithEnumName {
+        @Id Long id
+        Rank name
+        String title
+    }
+
+    @Value
+    static class Code {
+        String value
+    }
+
+    static class TeamWithValueName {
+        @Id Long id
+        Code name
+        String title
+    }
+
+    @Unroll
+    def "should guess enum and @Value properties as display name (#entityClass.simpleName)"() {
+        given:
+        def typeFactory = TypeFactoryTest.create(MappingStyle.FIELD)
+
+        when:
+        EntityType entity = typeFactory.create(new EntityDefinition(entityClass))
+
+        then:
+        entity.displayNameProperties*.name == ["name"]
+
+        where:
+        entityClass << [TeamWithEnumName, TeamWithValueName]
+    }
+
+    static class Category {
+        @Id Long id
+        Category parent
+        String title
+    }
+
+    def "should guess display name for a self-referencing Entity"() {
+        given:
+        def typeFactory = TypeFactoryTest.create(MappingStyle.FIELD)
+
+        when:
+        EntityType entity = typeFactory.create(new EntityDefinition(Category))
+
+        then:
+        entity.displayNameProperties*.name == ["title"]
     }
 
     static class Patient {
@@ -309,5 +399,16 @@ class EntityTypeDisplayNameTest extends Specification {
 
         opinionArticle.baseJavaClass == OpinionArticle
         opinionArticle.displayNameProperties*.name == ["opinionTitle"]
+    }
+
+    def "should ignore display names of a ShallowReference Entity"() {
+        when:
+        def mappedType = JaversBuilder.javers().registerEntity(entityDefinition(Product)
+                .withShallowReference()
+                .withDisplayNamePropertyNames("code")
+                .build())
+                .build().getTypeMapping(Product)
+        then:
+        mappedType.displayNameProperties.isEmpty()
     }
 }

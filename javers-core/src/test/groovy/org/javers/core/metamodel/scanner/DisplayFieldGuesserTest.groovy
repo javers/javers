@@ -72,6 +72,7 @@ class DisplayFieldGuesserTest extends Specification {
     }
 
     def "should match exact field case-insensitively while preserving original name"() {
+        expect:
         guessDisplayFields(["DISPLAYNAME", "age"]) == ["DISPLAYNAME"]
     }
 

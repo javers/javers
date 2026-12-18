@@ -8,6 +8,7 @@ import org.javers.core.metamodel.scanner.DisplayFieldGuesser;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -30,18 +31,19 @@ class EntityTypeFactory {
             idProperties = findDefaultIdProperties(managedClass, definition.isShallowReference());
         }
 
-        List<JaversProperty> displayNameProperties;
-        if (definition.hasExplicitDisplayName()) {
-            displayNameProperties = managedClass.getProperties(definition.getDisplayNamePropertyNames());
-        } else {
-            displayNameProperties = findDefaultDisplayNameProperties(managedClass);
-        }
-
         if (definition.isShallowReference()) {
             return new ShallowReferenceType(managedClass, idProperties, definition.getTypeName());
-        } else {
-            return new EntityType(managedClass, idProperties, displayNameProperties, definition.getTypeName());
         }
+
+        Supplier<List<JaversProperty>> displayNameProperties;
+        if (definition.hasExplicitDisplayName()) {
+            List<JaversProperty> explicit = managedClass.getProperties(definition.getDisplayNamePropertyNames());
+            displayNameProperties = () -> explicit;
+        } else {
+            displayNameProperties = () -> findDefaultDisplayNameProperties(managedClass);
+        }
+
+        return new EntityType(managedClass, idProperties, displayNameProperties, definition.getTypeName());
     }
 
     /**
@@ -59,12 +61,15 @@ class EntityTypeFactory {
 
         return new EntityType(managedClass,
                 managedClass.getProperties(idPropertyNames),
-                findDefaultDisplayNameProperties(managedClass),
+                () -> findDefaultDisplayNameProperties(managedClass),
                 typeName);
     }
 
     /**
-     * First - properties with @DisplayName, DisplayFieldGuesser as fallback
+     * First - properties with @DisplayName,
+     * DisplayFieldGuesser over Primitive or Value properties as fallback.
+     * <br/>
+     * Resolves property types, so it can't be called while building the EntityType
      */
     private List<JaversProperty> findDefaultDisplayNameProperties(ManagedClass managedClass) {
         List<JaversProperty> withDisplayNameAnn = managedClass.getPropertiesWithDisplayNameAnn();
@@ -72,7 +77,7 @@ class EntityTypeFactory {
             return withDisplayNameAnn;
         }
 
-        List<String> propertyNames = managedClass.getManagedProperties().stream()
+        List<String> propertyNames = managedClass.getManagedProperties(JaversProperty::isPrimitiveOrValueType).stream()
                 .map(JaversProperty::getName)
                 .collect(Collectors.toList());
         return managedClass.getProperties(DisplayFieldGuesser.guessDisplayFields(propertyNames));

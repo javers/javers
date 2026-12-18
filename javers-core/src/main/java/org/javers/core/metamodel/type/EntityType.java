@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static org.javers.common.exception.JaversExceptionCode.ENTITY_INSTANCE_WITH_NULL_COMPOSITE_ID;
@@ -43,15 +44,18 @@ import static org.javers.common.exception.JaversExceptionCode.ENTITY_INSTANCE_WI
  */
 public class EntityType extends ManagedType {
     private final List<JaversProperty> idProperties;
-    private final List<JaversProperty> displayNameProperties;
+    /**
+     * Supplier prevents stack overflow exception when building JaversType
+     */
+    private final MemoizingSupplier<List<JaversProperty>> displayNameProperties;
     private final InstanceIdFactory instanceIdFactory;
 
-    EntityType(ManagedClass entity, List<JaversProperty> idProperties, List<JaversProperty> displayNameProperties, Optional<String> typeName) {
+    EntityType(ManagedClass entity, List<JaversProperty> idProperties, Supplier<List<JaversProperty>> displayNameProperties, Optional<String> typeName) {
         super(entity, typeName);
         Validate.argumentsAreNotNull(idProperties, displayNameProperties);
         Validate.argumentCheck(idProperties.size() > 0, "no idProperties in " + entity.getBaseJavaClass());
         this.idProperties = Lists.immutableCopyOf(idProperties);
-        this.displayNameProperties = Lists.immutableCopyOf(displayNameProperties);
+        this.displayNameProperties = new MemoizingSupplier<>(() -> Lists.immutableCopyOf(displayNameProperties.get()));
         this.instanceIdFactory = new InstanceIdFactory(this);
     }
 
@@ -84,7 +88,7 @@ public class EntityType extends ManagedType {
      * @return an immutable, non-null list, empty when no display name properties are found
      */
     public List<JaversProperty> getDisplayNameProperties() {
-        return displayNameProperties;
+        return displayNameProperties.get();
     }
 
     public boolean isIdProperty(JaversProperty property) {

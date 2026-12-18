@@ -57,7 +57,7 @@ public final class DisplayFieldGuesser {
             }
         }
 
-        // 3. Fallback to any remaining *Name field (e.g., productName, username), excluding name parts.
+        // 3. Fallback to the first *Name field (e.g., productName, username, also a lone firstName).
         String nameSuffix = EXACT_FIELDS.get(EXACT_FIELDS.indexOf("name"));
         for (Map.Entry<String, String> entry : byLower.entrySet()) {
             String lower = entry.getKey();

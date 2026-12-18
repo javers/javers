@@ -10,7 +10,7 @@ import java.util.Optional;
  */
 public class ShallowReferenceType extends EntityType {
     ShallowReferenceType(ManagedClass entity, List<JaversProperty> idProperties, Optional<String> typeName) {
-        super(entity.createShallowReference(), idProperties, Collections.emptyList(), typeName);
+        super(entity.createShallowReference(), idProperties, Collections::emptyList, typeName);
     }
 
     @Override
