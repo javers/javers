@@ -74,6 +74,10 @@ class AnnotationNamesProvider {
         return annTypes.contains(JaversAnnotationsNameSpace.SHALLOW_REFERENCE_ANN);
     }
 
+    boolean hasDisplayNameAnn(Set<Class<? extends Annotation>> annTypes) {
+        return annTypes.contains(JaversAnnotationsNameSpace.DISPLAY_NAME_ANN);
+    }
+
     Optional<String> findTypeNameAnnValue(Set<Annotation> annotations) {
         return getAnnotationValue(annotations, JaversAnnotationsNameSpace.TYPE_NAME_ANN, typeNameAliases);
     }

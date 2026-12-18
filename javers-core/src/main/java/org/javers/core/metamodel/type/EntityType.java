@@ -43,21 +43,16 @@ import static org.javers.common.exception.JaversExceptionCode.ENTITY_INSTANCE_WI
  */
 public class EntityType extends ManagedType {
     private final List<JaversProperty> idProperties;
+    private final List<JaversProperty> displayNameProperties;
     private final InstanceIdFactory instanceIdFactory;
 
-    EntityType(ManagedClass entity, List<JaversProperty> idProperties, Optional<String> typeName) {
+    EntityType(ManagedClass entity, List<JaversProperty> idProperties, List<JaversProperty> displayNameProperties, Optional<String> typeName) {
         super(entity, typeName);
-        Validate.argumentIsNotNull(idProperties);
+        Validate.argumentsAreNotNull(idProperties, displayNameProperties);
         Validate.argumentCheck(idProperties.size() > 0, "no idProperties in " + entity.getBaseJavaClass());
         this.idProperties = Lists.immutableCopyOf(idProperties);
+        this.displayNameProperties = Lists.immutableCopyOf(displayNameProperties);
         this.instanceIdFactory = new InstanceIdFactory(this);
-    }
-
-    @Override
-    EntityType spawn(ManagedClass managedClass, Optional<String> typeName) {
-        //when spawning from prototype, prototype.idProperty and child.idProperty are different objects
-        //with (possibly) different return types, so we need to update Id pointer
-        return new EntityType(managedClass, managedClass.getProperties(getIdPropertyNames()), typeName);
     }
 
     /**
@@ -81,6 +76,15 @@ public class EntityType extends ManagedType {
 
     private List<String> getIdPropertyNames() {
         return idProperties.stream().map(Property::getName).collect(Collectors.toList());
+    }
+
+    /**
+     * Properties which make up the display name, in display order.
+     *
+     * @return an immutable, non-null list, empty when no display name properties are found
+     */
+    public List<JaversProperty> getDisplayNameProperties() {
+        return displayNameProperties;
     }
 
     public boolean isIdProperty(JaversProperty property) {

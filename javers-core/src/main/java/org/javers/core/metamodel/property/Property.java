@@ -20,11 +20,12 @@ public class Property {
     private transient final JaversMember member;
     private transient final boolean hasTransientAnn;
     private transient final boolean hasIncludedAnn;
+    private transient final boolean hasDisplayNameAnn;
     private transient final boolean hasShallowReferenceAnn;
     private final String name;
     private final String originalName;
 
-    public Property(JaversMember member, boolean hasTransientAnn, boolean hasShallowReferenceAnn, Optional<String> name, boolean hasIncludedAnn){
+    public Property(JaversMember member, boolean hasTransientAnn, boolean hasShallowReferenceAnn, Optional<String> name, boolean hasIncludedAnn, boolean hasDisplayNameAnn){
         argumentIsNotNull(member);
         this.member = member;
         this.hasTransientAnn = hasTransientAnn;
@@ -32,14 +33,15 @@ public class Property {
         this.originalName = member.propertyName();
         this.name = name.orElse(originalName);
         this.hasIncludedAnn = hasIncludedAnn;
+        this.hasDisplayNameAnn = hasDisplayNameAnn;
     }
 
-    public Property(JaversMember member, boolean hasTransientAnn, boolean hasShallowReferenceAnn, String name, boolean hasIncludedAnn){
-        this(member, hasTransientAnn, hasShallowReferenceAnn, Optional.of(name), hasIncludedAnn);
+    public Property(JaversMember member, boolean hasTransientAnn, boolean hasShallowReferenceAnn, String name, boolean hasIncludedAnn, boolean hasDisplayNameAnn){
+        this(member, hasTransientAnn, hasShallowReferenceAnn, Optional.of(name), hasIncludedAnn, hasDisplayNameAnn);
     }
 
     public Property(JaversMember member) {
-        this(member, false, false, Optional.empty(), false);
+        this(member, false, false, Optional.empty(), false, false);
     }
 
     public Type getGenericType() {
@@ -118,6 +120,10 @@ public class Property {
 
     public boolean hasTransientAnn() {
         return hasTransientAnn;
+    }
+
+    public boolean hasDisplayNameAnn() {
+        return hasDisplayNameAnn;
     }
 
     public boolean isHasIncludedAnn() {
