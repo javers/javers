@@ -4,8 +4,10 @@ import org.javers.common.exception.JaversException;
 import org.javers.common.exception.JaversExceptionCode;
 import org.javers.core.metamodel.clazz.EntityDefinition;
 import org.javers.core.metamodel.scanner.ClassScan;
+import org.javers.core.metamodel.scanner.DisplayFieldGuesser;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -28,11 +30,52 @@ class EntityTypeFactory {
             idProperties = findDefaultIdProperties(managedClass, definition.isShallowReference());
         }
 
+        List<JaversProperty> displayNameProperties;
+        if (definition.hasExplicitDisplayName()) {
+            displayNameProperties = managedClass.getProperties(definition.getDisplayNamePropertyNames());
+        } else {
+            displayNameProperties = findDefaultDisplayNameProperties(managedClass);
+        }
+
         if (definition.isShallowReference()) {
             return new ShallowReferenceType(managedClass, idProperties, definition.getTypeName());
         } else {
-            return new EntityType(managedClass, idProperties, definition.getTypeName());
+            return new EntityType(managedClass, idProperties, displayNameProperties, definition.getTypeName());
         }
+    }
+
+    /**
+     * Entity for a subclass of the prototype.
+     * Id properties are inherited from the prototype, displayName properties are recalculated.
+     */
+    EntityType spawn(EntityType prototype, ManagedClass managedClass, Optional<String> typeName) {
+
+        // a subclass inherits Id mapping from its prototype (also explicit, from EntityDefinition),
+        // but prototype.idProperty and child.idProperty are different objects
+        // with (possibly) different return types, so we need to update Id pointer
+        List<String> idPropertyNames = prototype.getIdProperties().stream()
+                .map(JaversProperty::getName)
+                .collect(Collectors.toList());
+
+        return new EntityType(managedClass,
+                managedClass.getProperties(idPropertyNames),
+                findDefaultDisplayNameProperties(managedClass),
+                typeName);
+    }
+
+    /**
+     * First - properties with @DisplayName, DisplayFieldGuesser as fallback
+     */
+    private List<JaversProperty> findDefaultDisplayNameProperties(ManagedClass managedClass) {
+        List<JaversProperty> withDisplayNameAnn = managedClass.getPropertiesWithDisplayNameAnn();
+        if (!withDisplayNameAnn.isEmpty()) {
+            return withDisplayNameAnn;
+        }
+
+        List<String> propertyNames = managedClass.getManagedProperties().stream()
+                .map(JaversProperty::getName)
+                .collect(Collectors.toList());
+        return managedClass.getProperties(DisplayFieldGuesser.guessDisplayFields(propertyNames));
     }
 
     /**

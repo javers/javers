@@ -21,7 +21,7 @@ public class JaversProperty extends Property {
     private final boolean isListedAsShallowReference;
 
     public JaversProperty(Supplier<JaversType> propertyType, Property property) {
-        this(propertyType, property.getMember(), property.hasTransientAnn(), property.hasShallowReferenceAnn(), property.getName(), property.isHasIncludedAnn(), false);
+        this(propertyType, property.getMember(), property.hasTransientAnn(), property.hasShallowReferenceAnn(), property.getName(), property.isHasIncludedAnn(), property.hasDisplayNameAnn(), false);
     }
 
     private JaversProperty(Supplier<JaversType> propertyType,
@@ -30,8 +30,9 @@ public class JaversProperty extends Property {
                            boolean hasShallowReferenceAnn,
                            String name,
                            boolean hasIncludedAnn,
+                           boolean hasDisplayNameAnn,
                            boolean isListedAsShallowReference) {
-      super(member, hasTransientAnn, hasShallowReferenceAnn, name, hasIncludedAnn);
+      super(member, hasTransientAnn, hasShallowReferenceAnn, name, hasIncludedAnn, hasDisplayNameAnn);
       this.propertyType = propertyType;
       this.isListedAsShallowReference = isListedAsShallowReference;
     }
@@ -89,6 +90,7 @@ public class JaversProperty extends Property {
               hasShallowReferenceAnn(),
               getName(),
               isHasIncludedAnn(),
+              hasDisplayNameAnn(),
               true);
     }
 
