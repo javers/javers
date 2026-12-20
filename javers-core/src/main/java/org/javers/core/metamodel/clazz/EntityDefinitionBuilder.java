@@ -57,8 +57,17 @@ public class EntityDefinitionBuilder extends ClientsClassDefinitionBuilder<Entit
     }
 
     /**
-     * Properties which make up the display name, in display order.
+     * Properties which make up the display name, in the order their values are joined.
      * Overrides {@code @DisplayName} annotations and the default heuristic.
+     * Which properties fit, see {@link org.javers.core.metamodel.annotation.DisplayName}.
+     * <br/><br/>
+     *
+     * Applies only to this class, not to its subclasses.
+     * A subclass inferred from this Entity (not registered by itself)
+     * inherits the Id mapping, but works out its own display name properties:
+     * its {@code @DisplayName} annotations (also inherited from this class),
+     * otherwise the default heuristic.
+     * To set display name properties of a subclass explicitly, register it with its own EntityDefinition.
      */
     public EntityDefinitionBuilder withDisplayNamePropertyNames(String... displayNamePropertyNames) {
         Validate.argumentIsNotNull(displayNamePropertyNames);

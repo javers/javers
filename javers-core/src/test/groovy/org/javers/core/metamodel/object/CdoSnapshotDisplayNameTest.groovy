@@ -143,7 +143,7 @@ class CdoSnapshotDisplayNameTest extends Specification {
         snapshot.getDisplayName() == "Employee 1"
     }
 
-    def "should fall back to type name without package and Id in a terminal snapshot"() {
+    def "should fall back to type name without package and Id in a terminal snapshot even if displayName property exists"() {
         given:
         def anna = new Employee(id: 1, firstName: "Anna", lastName: "Kowalska")
         javers.commit("author", anna)

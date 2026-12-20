@@ -59,6 +59,34 @@ class EntityTypeDisplayNameTest extends Specification {
         entity.displayNameProperties*.name == ["given", "family"]
     }
 
+    static class OrderedEmployee {
+        @Id Long id
+        @DisplayName(order = 2) String family
+        int age
+        @DisplayName(order = 1) String given
+
+        @Id Long getId() { id }
+
+        @DisplayName(order = 2) String getFamily() { family }
+
+        @DisplayName(order = 1) String getGiven() { given }
+    }
+
+    @Unroll
+    def "should order properties annotated with @DisplayName by order attribute in #mappingStyle mapping style"() {
+        given:
+        def typeFactory = TypeFactoryTest.create(mappingStyle)
+
+        when:
+        EntityType entity = typeFactory.create(new EntityDefinition(OrderedEmployee))
+
+        then:
+        entity.displayNameProperties*.name == ["given", "family"]
+
+        where:
+        mappingStyle << [MappingStyle.FIELD, MappingStyle.BEAN]
+    }
+
     static class Department {
         @Id Long id
         String name

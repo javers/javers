@@ -1,11 +1,12 @@
-package org.javers.core.metamodel.scanner;
+package org.javers.core.metamodel.type;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
-public final class DisplayFieldGuesser {
+final class DisplayNamePropertyGuesser {
 
     private static final List<List<String>> NAME_PAIRS = List.of(
             List.of("firstname", "lastname"),
@@ -15,7 +16,7 @@ public final class DisplayFieldGuesser {
             List.of("forename", "surname")
     );
 
-    private static final List<String> EXACT_FIELDS = List.of(
+    private static final List<String> EXACT_PROPERTIES = List.of(
             "displayname",
             "name",
             "title",
@@ -24,24 +25,27 @@ public final class DisplayFieldGuesser {
             "caption"
     );
 
+    private static final String NAME_SUFFIX = "name";
+
     /**
-     * Returns candidate display field names in display order, or an empty list when no clear
-     * display field is found.
+     * Returns candidate display name property names, in the order their values make up the display name
+     * (for a name pair: first name, then last name), or an empty list when no clear
+     * display name property is found.
      */
-    public static List<String> guessDisplayFields(List<String> fieldNames) {
-        if (fieldNames == null || fieldNames.isEmpty()) {
+    static List<String> guessDisplayNameProperties(List<String> propertyNames) {
+        if (propertyNames == null || propertyNames.isEmpty()) {
             return List.of();
         }
 
         // Preserve input order while normalizing lookup keys to lowercase and keeping original casing.
         Map<String, String> byLower = new LinkedHashMap<>();
-        for (String name : fieldNames) {
+        for (String name : propertyNames) {
             if (name != null && !name.isBlank()) {
                 byLower.putIfAbsent(name.toLowerCase(Locale.ROOT), name);
             }
         }
 
-        // 1. Check paired name fields first (e.g., firstName + lastName).
+        // 1. Check paired name properties first (e.g., firstName + lastName).
         for (List<String> pair : NAME_PAIRS) {
             List<String> match = matchPair(byLower, pair.get(0), pair.get(1));
             if (!match.isEmpty()) {
@@ -49,24 +53,25 @@ public final class DisplayFieldGuesser {
             }
         }
 
-        // 2. Check exact single-field matches in priority order.
-        for (String target : EXACT_FIELDS) {
+        // 2. Check exact single-property matches in priority order.
+        for (String target : EXACT_PROPERTIES) {
             String match = byLower.get(target);
             if (match != null) {
                 return List.of(match);
             }
         }
 
-        // 3. Fallback to the first *Name field (e.g., productName, username, also a lone firstName).
-        String nameSuffix = EXACT_FIELDS.get(EXACT_FIELDS.indexOf("name"));
-        for (Map.Entry<String, String> entry : byLower.entrySet()) {
-            String lower = entry.getKey();
-            if (lower.endsWith(nameSuffix)) {
-                return List.of(entry.getValue());
-            }
+        // 3. Fallback to the first *Name property (e.g., productName, username, also a lone firstName),
+        //    in alphabetical order, so the result doesn't depend on the order of properties.
+        Optional<String> firstNameProperty = byLower.keySet().stream()
+                .filter(lower -> lower.endsWith(NAME_SUFFIX))
+                .sorted()
+                .findFirst();
+        if (firstNameProperty.isPresent()) {
+            return List.of(byLower.get(firstNameProperty.get()));
         }
 
-        // 4. Abstain rather than guessing unrelated fields.
+        // 4. Abstain rather than guessing unrelated properties.
         return List.of();
     }
 

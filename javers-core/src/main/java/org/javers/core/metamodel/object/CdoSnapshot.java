@@ -207,11 +207,16 @@ public final class CdoSnapshot extends Cdo {
      * null and blank values are skipped.
      * <br/>
      * When there is no display name, falls back to the type name and the Id.
+     * For a terminal snapshot (the object was deleted), always the type name and the Id.
      * For a ValueObject, falls back to "".
      */
     public String getDisplayName() {
         if (!(getManagedType() instanceof EntityType)) {
             return "";
+        }
+
+        if (isTerminal()) {
+            return defaultDisplayName();
         }
 
         String displayName = ((EntityType) getManagedType()).getDisplayNameProperties().stream()

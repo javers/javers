@@ -7,7 +7,7 @@ import org.javers.common.reflection.JaversMember;
 import java.lang.reflect.Type;
 import java.util.Optional;
 
-import static org.javers.common.validation.Validate.argumentIsNotNull;
+import static org.javers.common.validation.Validate.argumentsAreNotNull;
 
 /**
  * Domain object's data property, getter or field
@@ -20,28 +20,28 @@ public class Property {
     private transient final JaversMember member;
     private transient final boolean hasTransientAnn;
     private transient final boolean hasIncludedAnn;
-    private transient final boolean hasDisplayNameAnn;
+    private transient final DisplayNameAnnConfig displayNameAnnConfig;
     private transient final boolean hasShallowReferenceAnn;
     private final String name;
     private final String originalName;
 
-    public Property(JaversMember member, boolean hasTransientAnn, boolean hasShallowReferenceAnn, Optional<String> name, boolean hasIncludedAnn, boolean hasDisplayNameAnn){
-        argumentIsNotNull(member);
+    public Property(JaversMember member, boolean hasTransientAnn, boolean hasShallowReferenceAnn, Optional<String> name, boolean hasIncludedAnn, DisplayNameAnnConfig displayNameAnnConfig){
+        argumentsAreNotNull(member, displayNameAnnConfig);
         this.member = member;
         this.hasTransientAnn = hasTransientAnn;
         this.hasShallowReferenceAnn = hasShallowReferenceAnn;
         this.originalName = member.propertyName();
         this.name = name.orElse(originalName);
         this.hasIncludedAnn = hasIncludedAnn;
-        this.hasDisplayNameAnn = hasDisplayNameAnn;
+        this.displayNameAnnConfig = displayNameAnnConfig;
     }
 
-    public Property(JaversMember member, boolean hasTransientAnn, boolean hasShallowReferenceAnn, String name, boolean hasIncludedAnn, boolean hasDisplayNameAnn){
-        this(member, hasTransientAnn, hasShallowReferenceAnn, Optional.of(name), hasIncludedAnn, hasDisplayNameAnn);
+    public Property(JaversMember member, boolean hasTransientAnn, boolean hasShallowReferenceAnn, String name, boolean hasIncludedAnn, DisplayNameAnnConfig displayNameAnnConfig){
+        this(member, hasTransientAnn, hasShallowReferenceAnn, Optional.of(name), hasIncludedAnn, displayNameAnnConfig);
     }
 
     public Property(JaversMember member) {
-        this(member, false, false, Optional.empty(), false, false);
+        this(member, false, false, Optional.empty(), false, DisplayNameAnnConfig.none());
     }
 
     public Type getGenericType() {
@@ -123,7 +123,14 @@ public class Property {
     }
 
     public boolean hasDisplayNameAnn() {
-        return hasDisplayNameAnn;
+        return displayNameAnnConfig.hasDisplayNameAnn();
+    }
+
+    /**
+     * Value of {@link org.javers.core.metamodel.annotation.DisplayName#order()}, 0 when not annotated
+     */
+    public int getDisplayNameOrder() {
+        return displayNameAnnConfig.getOrder();
     }
 
     public boolean isHasIncludedAnn() {
