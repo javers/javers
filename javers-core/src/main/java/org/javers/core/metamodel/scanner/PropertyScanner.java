@@ -3,6 +3,7 @@ package org.javers.core.metamodel.scanner;
 import org.javers.common.collections.Sets;
 import org.javers.common.reflection.JaversMember;
 import org.javers.core.metamodel.annotation.DiffIgnoreProperties;
+import org.javers.core.metamodel.property.DisplayNameAnnConfig;
 import org.javers.core.metamodel.property.Property;
 
 import java.util.ArrayList;
@@ -30,9 +31,10 @@ abstract class PropertyScanner {
             boolean hasTransientAnn = annotationNamesProvider.hasTransientPropertyAnn(member.getAnnotationTypes());
             boolean hasShallowReferenceAnn = annotationNamesProvider.hasShallowReferenceAnn(member.getAnnotationTypes());
             boolean hasIncludeAnn = annotationNamesProvider.hasDiffIncludeAnn(member.getAnnotationTypes());
+            DisplayNameAnnConfig displayNameAnnConfig = annotationNamesProvider.getDisplayNameAnnConfig(member.getAnnotations());
 
             Optional<String> customPropertyName = annotationNamesProvider.findPropertyNameAnnValue(member.getAnnotations());
-            properties.add(new Property(member, hasTransientAnn || isIgnoredInType, hasShallowReferenceAnn, customPropertyName, hasIncludeAnn));
+            properties.add(new Property(member, hasTransientAnn || isIgnoredInType, hasShallowReferenceAnn, customPropertyName, hasIncludeAnn, displayNameAnnConfig));
         }
         return new PropertyScan(properties);
     }

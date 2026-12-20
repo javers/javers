@@ -5,11 +5,14 @@ import org.javers.core.commit.CommitId;
 import org.javers.core.commit.CommitMetadata;
 import org.javers.core.graph.Cdo;
 import org.javers.core.metamodel.property.Property;
+import org.javers.core.metamodel.type.EntityType;
 import org.javers.core.metamodel.type.ManagedType;
 import org.javers.core.metamodel.type.ValueObjectType;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 
@@ -195,6 +198,43 @@ public final class CdoSnapshot extends Cdo {
         getManagedType().getProperties().forEach( p ->
                 builder.withPropertyValue(p, getPropertyValue(p)));
         return builder.build();
+    }
+
+    /**
+     * Human-readable name of the snapshotted object, as it was at this version.
+     * <br/><br/>
+     * Values of {@link EntityType#getDisplayNameProperties()} joined with a space,
+     * null and blank values are skipped.
+     * <br/>
+     * When there is no display name, falls back to the type name and the Id.
+     * For a terminal snapshot (the object was deleted), always the type name and the Id.
+     * For a ValueObject, falls back to "".
+     */
+    public String getDisplayName() {
+        if (!(getManagedType() instanceof EntityType)) {
+            return "";
+        }
+
+        if (isTerminal()) {
+            return defaultDisplayName();
+        }
+
+        String displayName = ((EntityType) getManagedType()).getDisplayNameProperties().stream()
+                .map(p -> state.getPropertyValue(p))
+                .filter(Objects::nonNull)
+                .map(String::valueOf)
+                .filter(s -> !s.isBlank())
+                .collect(Collectors.joining(" "));
+
+        return displayName.isEmpty() ? defaultDisplayName() : displayName;
+    }
+
+    private String defaultDisplayName() {
+        if (!(globalId instanceof InstanceId)) {
+            return "";
+        }
+        InstanceId instanceId = (InstanceId)globalId;
+        return getManagedType().getShortName() + " " + instanceId.getCdoIdAsString();
     }
 
     public boolean isValueObject() {
