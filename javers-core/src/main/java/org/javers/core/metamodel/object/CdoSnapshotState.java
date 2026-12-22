@@ -6,6 +6,10 @@ import org.javers.common.collections.Lists;
 import org.javers.common.collections.Sets;
 import org.javers.common.validation.Validate;
 import org.javers.core.metamodel.property.Property;
+import org.javers.core.metamodel.type.CustomComparableType;
+import org.javers.core.metamodel.type.JaversProperty;
+import org.javers.core.metamodel.type.JaversType;
+import org.javers.core.metamodel.type.ManagedType;
 
 import java.util.*;
 import java.util.function.BiConsumer;
@@ -61,18 +65,22 @@ public class CdoSnapshotState {
         properties.entrySet().forEach(entry -> consumer.accept(entry.getKey(), entry.getValue()));
     }
 
-    @Override
-    public boolean equals(Object o) {
-        if (!(o instanceof CdoSnapshotState)) return false;
-
-        CdoSnapshotState that = (CdoSnapshotState) o;
-
+    /**
+     * Values of properties with a custom comparator are compared with it,
+     * the same way the diff compares them.
+     * <br/>
+     * TODO collections, arrays and maps of Values with a custom comparator are still compared
+     * with the items' own equals(), while the diff compares the items with the comparator,
+     * so commit() can still save a snapshot without a change, or report a change without saving a snapshot.
+     * <a href="https://github.com/javers/javers/pull/1528">#1528</a> fixed it only for properties of a custom comparable type.
+     */
+    public boolean equals(CdoSnapshotState that, ManagedType managedType) {
         if (this.properties.size() != that.properties.size()){
             return false;
         }
 
         for (String pName :  this.properties.keySet()) {
-            if (!propertyEquals(that, pName)){
+            if (!propertyEquals(that, pName, managedType)){
                 return false;
             }
         }
@@ -80,12 +88,20 @@ public class CdoSnapshotState {
         return true;
     }
 
-    private boolean propertyEquals(CdoSnapshotState that, String propertyName){
+    private boolean propertyEquals(CdoSnapshotState that, String propertyName, ManagedType managedType){
         Object thisValue = this.getPropertyValue(propertyName);
         Object thatValue = that.getPropertyValue(propertyName);
 
         if (thisValue == null || thatValue == null){
             return false;
+        }
+
+        Optional<JaversType> customComparableType = managedType.findProperty(propertyName)
+                .<JaversType>map(JaversProperty::getType)
+                .filter(type -> type instanceof CustomComparableType && ((CustomComparableType) type).hasCustomValueComparator());
+
+        if (customComparableType.isPresent()) {
+            return customComparableType.get().equals(thisValue, thatValue);
         }
 
         if (thisValue.getClass().isArray()){
@@ -98,14 +114,14 @@ public class CdoSnapshotState {
     /**
      * List of properties with changed values (when comparing to the previous state)
      */
-    public List<String> differentValues(CdoSnapshotState previous) {
+    public List<String> differentValues(CdoSnapshotState previous, ManagedType managedType) {
         List<String> different = new ArrayList<>();
 
         for (String propertyName : properties.keySet()) {
             if (previous.isNull(propertyName)){
                 continue;
             }
-            if (!propertyEquals(previous, propertyName)){
+            if (!propertyEquals(previous, propertyName, managedType)){
                 different.add(propertyName);
             }
         }
@@ -114,11 +130,6 @@ public class CdoSnapshotState {
         different.addAll(Sets.xor(properties.keySet(), previous.properties.keySet()));
 
         return different;
-    }
-
-    @Override
-    public int hashCode() {
-        return properties.hashCode();
     }
 
     @Override

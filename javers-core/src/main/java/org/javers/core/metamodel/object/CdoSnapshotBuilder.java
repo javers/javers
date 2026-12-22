@@ -73,7 +73,7 @@ public class CdoSnapshotBuilder {
         }
 
         if (previous != null) {
-            changed = state.differentValues(previous.getState());
+            changed = state.differentValues(previous.getState(), managedType);
         }
 
         if (markAllAsChanged){
