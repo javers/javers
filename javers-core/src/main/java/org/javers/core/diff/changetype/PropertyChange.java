@@ -5,7 +5,6 @@ import org.javers.core.diff.Change;
 import org.javers.core.metamodel.object.ValueObjectId;
 
 import java.util.Objects;
-import java.util.Optional;
 
 import static org.javers.common.validation.Validate.argumentIsNotNull;
 
@@ -19,7 +18,7 @@ public abstract class PropertyChange<T> extends Change {
     private final String propertyName;
 
     protected PropertyChange(PropertyChangeMetadata propertyChangeMetadata) {
-        super(propertyChangeMetadata.getAffectedCdoId(), Optional.empty(), propertyChangeMetadata.getCommitMetadata());
+        super(propertyChangeMetadata.getAffectedCdoId(), null, propertyChangeMetadata.getSnapshotSource().orElse(null));
         this.propertyName = propertyChangeMetadata.getPropertyName();
         this.changeType = propertyChangeMetadata.getChangeType();
     }

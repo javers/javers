@@ -14,7 +14,7 @@ class NodeMatcherTest extends AbstractDiffTest{
         def currentGraph =   buildLiveGraph(dummyUser("b").withDetails(2))
 
         when:
-        def pairs = new NodeMatcher().match(previousGraph.nodes(),currentGraph.nodes(), Optional.empty())
+        def pairs = new NodeMatcher().match(previousGraph.nodes(),currentGraph.nodes(), { id -> null })
 
         then:
         pairs.size() == 1

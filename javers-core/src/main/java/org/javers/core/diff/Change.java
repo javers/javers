@@ -34,19 +34,25 @@ import static org.javers.common.validation.Validate.*;
  */
 public abstract class Change implements Serializable {
 
-    private final CommitMetadata commitMetadata; //optional, can't use Optional here, because it isn't Serializable
+    private final SnapshotSource snapshotSource; //optional, can't use Optional here, because it isn't Serializable
     private final GlobalId affectedCdoId;
     private transient Object affectedCdo;  //optional
 
     protected Change(GlobalId affectedCdoId, Optional<Object> affectedCdo) {
-        this(affectedCdoId, affectedCdo, Optional.empty());
+        this(affectedCdoId, affectedCdo.orElse(null), null);
     }
 
-    protected Change(GlobalId affectedCdoId, Optional<Object> affectedCdo, Optional<CommitMetadata> commitMetadata) {
-        argumentsAreNotNull(affectedCdoId, affectedCdo, commitMetadata);
+    /**
+     * @param affectedCdoId not null
+     * @param affectedCdo nullable, present for {@code javers.compare()} and {@code javers.commit()}
+     * @param snapshotSource nullable, present for {@code javers.commit()} and {@code javers.findChanges()}
+     */
+    protected Change(GlobalId affectedCdoId, Object affectedCdo, SnapshotSource snapshotSource) {
+        argumentIsNotNull(affectedCdoId);
+        argumentCheck(!(affectedCdo instanceof Optional), "affectedCdo should be the domain object or null, not Optional");
         this.affectedCdoId = affectedCdoId;
-        affectedCdo.ifPresent(cdo -> this.affectedCdo = cdo);
-        this.commitMetadata = commitMetadata.orElse(null);
+        this.affectedCdo = affectedCdo;
+        this.snapshotSource = snapshotSource;
     }
 
     /**
@@ -83,7 +89,16 @@ public abstract class Change implements Serializable {
      * Empty if change is calculated by {@link Javers#compare(Object, Object)}
      */
     public Optional<CommitMetadata> getCommitMetadata() {
-        return Optional.ofNullable(commitMetadata);
+        return Optional.ofNullable(snapshotSource).map(SnapshotSource::getCommitMetadata);
+    }
+
+    /**
+     * Version of the affected object's snapshot from this change's commit, the state after the change.
+     * <br/>
+     * Empty if change is calculated by {@link Javers#compare(Object, Object)}
+     */
+    public Optional<Long> getSnapshotVersionAfterChange() {
+        return Optional.ofNullable(snapshotSource).map(SnapshotSource::getVersion);
     }
 
     /**

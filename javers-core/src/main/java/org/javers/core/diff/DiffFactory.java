@@ -5,7 +5,6 @@ import org.javers.common.exception.JaversExceptionCode;
 import org.javers.common.validation.Validate;
 import org.javers.core.Javers;
 import org.javers.core.CoreConfiguration;
-import org.javers.core.commit.CommitMetadata;
 import org.javers.core.diff.appenders.NodeChangeAppender;
 import org.javers.core.diff.appenders.PropertyChangeAppender;
 import org.javers.core.diff.changetype.ObjectRemoved;
@@ -13,16 +12,15 @@ import org.javers.core.graph.FakeNode;
 import org.javers.core.graph.LiveGraphFactory;
 import org.javers.core.graph.ObjectGraph;
 import org.javers.core.graph.ObjectNode;
+import org.javers.core.metamodel.object.CdoSnapshot;
 import org.javers.core.metamodel.object.GlobalId;
 import org.javers.core.metamodel.type.*;
 
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 
-import static java.util.Optional.empty;
-import static java.util.Optional.of;
 
 /**
  * @author Maciej Zasada
@@ -52,29 +50,34 @@ public class DiffFactory {
      * @see Javers#compare(Object, Object)
      */
     public Diff compare(Object oldVersion, Object currentVersion) {
-        return create(buildGraph(oldVersion), buildGraph(currentVersion), Optional.<CommitMetadata>empty());
+        return create(buildGraph(oldVersion), buildGraph(currentVersion), Collections.emptyMap());
     }
 
     public <T> Diff compareCollections(Collection<T> oldVersion, Collection<T> currentVersion, Class<T> itemClass) {
-        return create(buildGraph(oldVersion, itemClass), buildGraph(currentVersion, itemClass), Optional.<CommitMetadata>empty());
+        return create(buildGraph(oldVersion, itemClass), buildGraph(currentVersion, itemClass), Collections.emptyMap());
     }
 
     private ObjectGraph buildGraph(Collection handle, Class itemClass) {
         return graphFactory.createLiveGraph(handle, itemClass);
     }
 
-    public Diff create(ObjectGraph leftGraph, ObjectGraph rightGraph, Optional<CommitMetadata> commitMetadata) {
-        Validate.argumentsAreNotNull(leftGraph, rightGraph);
 
-        GraphPair graphPair = new GraphPair(leftGraph, rightGraph, commitMetadata);
+    /**
+     * @param newSnapshots not null, the snapshots created by the commit, empty for {@code javers.compare()}.
+     *                     Objects not listed have no SnapshotSource
+     */
+    public Diff create(ObjectGraph leftGraph, ObjectGraph rightGraph, Map<GlobalId, CdoSnapshot> newSnapshots) {
+        Validate.argumentsAreNotNull(leftGraph, rightGraph, newSnapshots);
+
+        GraphPair graphPair = new GraphPair(leftGraph, rightGraph, newSnapshots);
         return createAndAppendChanges(graphPair);
     }
 
-    public Diff singleTerminal(GlobalId removedId, CommitMetadata commitMetadata){
-        Validate.argumentsAreNotNull(removedId, commitMetadata);
+    public Diff singleTerminal(CdoSnapshot terminalSnapshot){
+        Validate.argumentIsNotNull(terminalSnapshot);
 
         DiffBuilder diff = new DiffBuilder(javersCoreConfiguration.getPrettyValuePrinter());
-        diff.addChange(new ObjectRemoved(removedId, empty(), of(commitMetadata)));
+        diff.addChange(new ObjectRemoved(terminalSnapshot.getGlobalId(), null, new SnapshotSource(terminalSnapshot)));
 
         return diff.build();
     }
@@ -118,7 +121,7 @@ public class DiffFactory {
             for (ObjectNode node : graphPair.getOnlyOnRight()) {
                 NodePair pair = new NodePair(
                         new FakeNode(node.getCdo(), javersCoreConfiguration.getUsePrimitiveDefaults()), node,
-                        graphPair.getCommitMetadata());
+                        graphPair.getSnapshotSource(node.getGlobalId()).orElse(null));
                 appendPropertyChanges(diff, pair);
             }
         }
@@ -127,7 +130,7 @@ public class DiffFactory {
             for (ObjectNode node : graphPair.getOnlyOnLeft()) {
                 NodePair pair = new NodePair(node,
                         new FakeNode(node.getCdo(), javersCoreConfiguration.getUsePrimitiveDefaults()),
-                        graphPair.getCommitMetadata());
+                        graphPair.getSnapshotSource(node.getGlobalId()).orElse(null));
                 appendPropertyChanges(diff, pair);
             }
         }
