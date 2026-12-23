@@ -121,7 +121,9 @@ public class CdoSnapshotState {
             if (previous.isNull(propertyName)){
                 continue;
             }
-            if (!propertyEquals(previous, propertyName, managedType)){
+            //The previous value goes first, the same as in the diff, because equals() can be asymmetric:
+            //Date.equals(Timestamp) compares the time, but Timestamp.equals(Date) is always false
+            if (!previous.propertyEquals(this, propertyName, managedType)){
                 different.add(propertyName);
             }
         }
