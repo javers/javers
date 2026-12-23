@@ -61,10 +61,6 @@ class ManagedClass {
         return looksLikeId;
     }
 
-    List<JaversProperty> getPropertiesWithDisplayNameAnn() {
-        return Lists.positiveFilter(managedProperties, p -> p.hasDisplayNameAnn());
-    }
-
     Set<String> getPropertyNames(){
         return Collections.unmodifiableSet(propertiesByName.keySet());
     }

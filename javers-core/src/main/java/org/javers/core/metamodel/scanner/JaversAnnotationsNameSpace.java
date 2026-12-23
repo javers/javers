@@ -17,5 +17,4 @@ public class JaversAnnotationsNameSpace {
     public static final Class<? extends Annotation> PROPERTY_NAME_ANN = PropertyName.class;
     public static final Class<? extends Annotation> IGNORE_DECLARED_PROPERTIES_ANN = IgnoreDeclaredProperties.class;
     public static final Class<? extends Annotation> DIFF_INCLUDE_ANN = DiffInclude.class;
-    public static final Class<? extends Annotation> DISPLAY_NAME_ANN = DisplayName.class;
 }

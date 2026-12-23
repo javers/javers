@@ -1,7 +1,6 @@
 package org.javers.core.metamodel.clazz;
 
 import org.javers.core.metamodel.type.EntityType;
-
 import java.util.List;
 import static org.javers.common.collections.Lists.immutableCopyOf;
 
@@ -13,7 +12,6 @@ import static org.javers.common.collections.Lists.immutableCopyOf;
  */
 public class EntityDefinition  extends ClientsClassDefinition {
     private final List<String> idPropertyNames;
-    private final List<String> displayNamePropertyNames;
     private final boolean shallowReference;
 
     /**
@@ -40,7 +38,6 @@ public class EntityDefinition  extends ClientsClassDefinition {
     EntityDefinition(EntityDefinitionBuilder builder) {
         super(builder);
         this.idPropertyNames = immutableCopyOf(builder.getIdPropertyNames());
-        this.displayNamePropertyNames = immutableCopyOf(builder.getDisplayNamePropertyNames());
         this.shallowReference = builder.isShallowReference();
     }
 
@@ -48,19 +45,11 @@ public class EntityDefinition  extends ClientsClassDefinition {
         return idPropertyNames.size() > 0;
     }
 
-    public boolean hasExplicitDisplayName() {
-        return displayNamePropertyNames.size() > 0;
-    }
-
     /**
      * @return an immutable, non-null list
      */
     public List<String> getIdPropertyNames() {
         return idPropertyNames;
-    }
-
-    public List<String> getDisplayNamePropertyNames() {
-        return displayNamePropertyNames;
     }
 
     public boolean isShallowReference() {
