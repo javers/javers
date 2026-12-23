@@ -8,7 +8,6 @@ import org.javers.common.exception.JaversException;
 import org.javers.common.exception.JaversExceptionCode;
 import org.javers.core.commit.CommitMetadata;
 import org.javers.core.diff.Change;
-import org.javers.core.diff.SnapshotSource;
 import org.javers.core.diff.changetype.*;
 import org.javers.core.diff.changetype.container.ArrayChange;
 import org.javers.core.diff.changetype.container.ListChange;
@@ -32,7 +31,6 @@ class ChangeTypeAdapter<T extends Change> extends JsonTypeAdapterTemplate<T> {
     private static final String AFFECTED_CDO_ID_FIELD = "globalId";
     private static final String PROPERTY_FIELD = "property";
     private static final String COMMIT_METADATA = "commitMetadata";
-    private static final String SNAPSHOT_VERSION_AFTER_CHANGE = "snapshotVersionAfterChange";
     private static final String PROPERTY_CHANGE_TYPE = "propertyChangeType";
 
     private final Map<String, Class<? extends Change>> changeTypeMap;
@@ -57,18 +55,6 @@ class ChangeTypeAdapter<T extends Change> extends JsonTypeAdapterTemplate<T> {
         return context.deserialize(jsonObject.get(COMMIT_METADATA), CommitMetadata.class);
     }
 
-    /**
-     * Null if there is no commitMetadata, version 0 if there is no version field
-     */
-    protected SnapshotSource deserializeSnapshotSource(JsonObject jsonObject, JsonDeserializationContext context) {
-        CommitMetadata commitMetadata = deserializeCommitMetadata(jsonObject, context);
-        if (commitMetadata == null) {
-            return null;
-        }
-        long version = jsonObject.has(SNAPSHOT_VERSION_AFTER_CHANGE) ? jsonObject.get(SNAPSHOT_VERSION_AFTER_CHANGE).getAsLong() : 0;
-        return new SnapshotSource(commitMetadata, version);
-    }
-
     protected ManagedType getManagedType(PropertyChangeMetadata stub) {
         return typeMapper.getJaversManagedType(stub.getAffectedCdoId());
     }
@@ -91,11 +77,13 @@ class ChangeTypeAdapter<T extends Change> extends JsonTypeAdapterTemplate<T> {
     protected PropertyChangeMetadata deserializeStub(JsonObject jsonObject, JsonDeserializationContext context) {
         GlobalId id = deserializeAffectedCdoId(jsonObject, context);
         String propertyName = jsonObject.get(PROPERTY_FIELD).getAsString();
+        CommitMetadata commitMetadata = deserializeCommitMetadata(jsonObject, context);
+
         PropertyChangeType propertyChangeType = jsonObject.get(PROPERTY_CHANGE_TYPE) != null
             ? PropertyChangeType.valueOf(jsonObject.get(PROPERTY_CHANGE_TYPE).getAsString())
             : PropertyChangeType.PROPERTY_VALUE_CHANGED;
 
-        return new PropertyChangeMetadata(id, propertyName, Optional.ofNullable(deserializeSnapshotSource(jsonObject, context)), propertyChangeType);
+        return new PropertyChangeMetadata(id, propertyName, Optional.ofNullable(commitMetadata), propertyChangeType);
     }
 
     protected GlobalId deserializeAffectedCdoId(JsonObject jsonObject, JsonDeserializationContext context) {
@@ -110,9 +98,6 @@ class ChangeTypeAdapter<T extends Change> extends JsonTypeAdapterTemplate<T> {
         if (change.getCommitMetadata().isPresent()) {
             jsonObject.add(COMMIT_METADATA, context.serialize(change.getCommitMetadata().get()));
         }
-
-        change.getSnapshotVersionAfterChange()
-                .ifPresent(version -> jsonObject.addProperty(SNAPSHOT_VERSION_AFTER_CHANGE, version));
 
         if (change instanceof PropertyChange) {
             jsonObject.addProperty(PROPERTY_FIELD, ((PropertyChange) change).getPropertyName());

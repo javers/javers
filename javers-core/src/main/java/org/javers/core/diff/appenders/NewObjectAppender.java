@@ -14,7 +14,7 @@ class NewObjectAppender implements NodeChangeAppender {
     public Set<Change> getChangeSet(GraphPair graphPair) {
         return (Set)graphPair.getOnlyOnRight().stream()
                 .filter(it -> !(it.getManagedType() instanceof ValueObjectType) )
-                .map(input -> new NewObject(input.getGlobalId(), input.wrappedCdo().orElse(null), graphPair.getSnapshotSource(input.getGlobalId()).orElse(null)))
+                .map(input -> new NewObject(input.getGlobalId(), input.wrappedCdo(), graphPair.getCommitMetadata()))
                 .collect(Collectors.toSet());
     }
 }
