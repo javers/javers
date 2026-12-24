@@ -93,5 +93,25 @@ Before you start, please read our
 This project exists thanks to all the people who contribute their work:
 <a href="https://github.com/javers/javers/graphs/contributors"><img src="https://opencollective.com/javers/contributors.svg?width=890&button=false" /></a>
 
+## Release procedure
+1. Identify issues and PRs to be released, based on the commits on `master` after the last release tag.
+1. Choose the next version number, according to [SemVer](https://semver.org).
+1. Create a PR to the [website repository](https://github.com/javers/javers.github.io)
+   with the release notes (`release-notes.md`) and the version bump (`javers_current_version` in `_config.yml`).
+1. Make sure that the `master` build is green.
+1. Push the release tag on `master` and watch the release build:
+
+   ```
+   git fetch origin
+   git tag vX.Y.Z origin/master
+   git push origin vX.Y.Z
+   ```
+
+   When it's done, the new version should be published to
+   [Maven Central](https://central.sonatype.com/artifact/org.javers/javers-core).
+1. Merge the website PR.
+1. Update the released issues: change the label to `fixed & released`
+   and add a comment: `Fixed & released in X.Y.Z`.
+
 ## License
 JaVers is licensed under Apache License Version 2.0, see the LICENSE file.
