@@ -2,7 +2,7 @@ package org.javers.java8support;
 
 import org.javers.common.collections.Lists;
 import org.javers.core.diff.custom.CustomValueToStringTemplate;
-import org.javers.core.json.JsonTypeAdapter;
+import org.javers.core.json.AbstractJsonTypeAdapter;
 import org.javers.core.metamodel.clazz.ValueDefinition;
 import org.javers.core.metamodel.type.ValueType;
 
@@ -11,8 +11,9 @@ import java.util.List;
 
 public class Java8TypeAdapters {
 
-    public static List<JsonTypeAdapter> adapters() {
+    public static List<AbstractJsonTypeAdapter> adapters() {
         return (List) Lists.immutableListOf(
+            new ZoneIdTypeAdapter(),
             new LocalDateTypeAdapter(),
             new LocalDateTimeTypeAdapter(),
             new LocalTimeTypeAdapter(),
