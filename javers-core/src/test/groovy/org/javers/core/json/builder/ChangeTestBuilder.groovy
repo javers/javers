@@ -24,13 +24,13 @@ class ChangeTestBuilder {
     static NewObject newObject(Object newObject) {
         InstanceId globalId = instanceId(newObject)
 
-        new NewObject(globalId, newObject, null)
+        new NewObject(globalId, Optional.of(newObject))
     }
 
     static ObjectRemoved objectRemoved(Object objectRemoved) {
         InstanceId globalId = instanceId(objectRemoved)
 
-        new ObjectRemoved(globalId, objectRemoved, null)
+        new ObjectRemoved(globalId, Optional.of(objectRemoved))
     }
 
     static setChange(Object cdo, String propertyName, List changes) {

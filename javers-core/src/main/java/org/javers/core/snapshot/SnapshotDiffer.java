@@ -1,19 +1,20 @@
 package org.javers.core.snapshot;
 
-import org.javers.core.diff.SnapshotSource;
 import org.javers.common.collections.Sets;
 import org.javers.common.validation.Validate;
 import org.javers.core.CoreConfiguration;
+import org.javers.core.commit.CommitMetadata;
 import org.javers.core.diff.Change;
 import org.javers.core.diff.Diff;
 import org.javers.core.diff.DiffFactory;
 import org.javers.core.diff.changetype.ObjectRemoved;
 import org.javers.core.metamodel.object.CdoSnapshot;
-import org.javers.core.metamodel.object.GlobalId;
 import org.javers.repository.api.SnapshotIdentifier;
 
 import java.util.*;
 
+import static java.util.Optional.empty;
+import static java.util.Optional.of;
 
 public class SnapshotDiffer {
 
@@ -51,23 +52,23 @@ public class SnapshotDiffer {
     }
 
     private List<Change> addInitialChanges(CdoSnapshot initialSnapshot) {
-        Diff initialDiff = diffFactory.create(emptySnapshotGraph(), snapshotGraph(initialSnapshot), asNewSnapshot(initialSnapshot));
+        Diff initialDiff = diffFactory.create(emptySnapshotGraph(), snapshotGraph(initialSnapshot), commitMetadata(initialSnapshot));
         return initialDiff.getChanges();
     }
 
     private void addTerminalChanges(List<Change> changes, CdoSnapshot terminalSnapshot, CdoSnapshot previousSnapshot) {
         if (! (terminalSnapshot.isValueObject())){
-            changes.add(new ObjectRemoved(terminalSnapshot.getGlobalId(), null, new SnapshotSource(terminalSnapshot)));
+            changes.add(new ObjectRemoved(terminalSnapshot.getGlobalId(), empty(), of(terminalSnapshot.getCommitMetadata())));
         }
 
         if (previousSnapshot != null && javersCoreConfiguration.isTerminalChanges()) {
-            Diff terminalDiff = diffFactory.create(snapshotGraph(previousSnapshot), snapshotGraph(terminalSnapshot), asNewSnapshot(terminalSnapshot));
+            Diff terminalDiff = diffFactory.create(snapshotGraph(previousSnapshot), snapshotGraph(terminalSnapshot), commitMetadata(terminalSnapshot));
             changes.addAll(terminalDiff.getChanges());
         }
     }
 
     private void addChanges(List<Change> changes, CdoSnapshot previousSnapshot, CdoSnapshot currentSnapshot) {
-        Diff diff = diffFactory.create(snapshotGraph(previousSnapshot), snapshotGraph(currentSnapshot), asNewSnapshot(currentSnapshot));
+        Diff diff = diffFactory.create(snapshotGraph(previousSnapshot), snapshotGraph(currentSnapshot), commitMetadata(currentSnapshot));
         changes.addAll(diff.getChanges());
     }
 
@@ -79,7 +80,7 @@ public class SnapshotDiffer {
         return new SnapshotGraph(Collections.emptySet());
     }
 
-    private Map<GlobalId, CdoSnapshot> asNewSnapshot(CdoSnapshot snapshot) {
-        return Collections.singletonMap(snapshot.getGlobalId(), snapshot);
+    private Optional<CommitMetadata> commitMetadata(CdoSnapshot snapshot) {
+        return of(snapshot.getCommitMetadata());
     }
 }

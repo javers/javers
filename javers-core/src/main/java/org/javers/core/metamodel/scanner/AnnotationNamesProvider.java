@@ -3,7 +3,6 @@ package org.javers.core.metamodel.scanner;
 import org.javers.common.collections.Lists;
 import org.javers.common.collections.Sets;
 import org.javers.common.reflection.ReflectionUtil;
-import org.javers.core.metamodel.property.DisplayNameAnnConfig;
 
 import java.lang.annotation.Annotation;
 import java.util.*;
@@ -73,12 +72,6 @@ class AnnotationNamesProvider {
 
     boolean hasShallowReferenceAnn(Set<Class<? extends Annotation>> annTypes) {
         return annTypes.contains(JaversAnnotationsNameSpace.SHALLOW_REFERENCE_ANN);
-    }
-
-    DisplayNameAnnConfig getDisplayNameAnnConfig(Set<Annotation> annotations) {
-        return findAnnotation(annotations, JaversAnnotationsNameSpace.DISPLAY_NAME_ANN, new HashSet<>())
-                .map(ann -> new DisplayNameAnnConfig(true, ReflectionUtil.<Integer>getAnnotationValue(ann, "order")))
-                .orElse(DisplayNameAnnConfig.none());
     }
 
     Optional<String> findTypeNameAnnValue(Set<Annotation> annotations) {

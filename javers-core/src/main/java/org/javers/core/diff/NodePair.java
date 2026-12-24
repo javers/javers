@@ -25,21 +25,18 @@ import java.util.stream.Stream;
 public class NodePair {
     private final ObjectNode left;
     private final ObjectNode right;
-    private final Optional<SnapshotSource> snapshotSource;
+    private final Optional<CommitMetadata> commitMetadata;
 
     NodePair(ObjectNode left, ObjectNode right) {
-        this(left, right, null);
+        this(left, right, Optional.empty());
     }
 
-    /**
-     * @param snapshotSource nullable, null for {@code javers.compare()}
-     */
-    public NodePair(ObjectNode left, ObjectNode right, SnapshotSource snapshotSource) {
-        Validate.argumentsAreNotNull(left, right);
+    public NodePair(ObjectNode left, ObjectNode right, Optional<CommitMetadata> commitMetadata) {
+        Validate.argumentsAreNotNull(left, right, commitMetadata);
         Validate.argumentCheck(left.getGlobalId().equals(right.getGlobalId()), "left & right should refer to the same Cdo");
         this.left = left;
         this.right = right;
-        this.snapshotSource = Optional.ofNullable(snapshotSource);
+        this.commitMetadata = commitMetadata;
     }
 
     public ManagedType getManagedType() {
@@ -115,11 +112,7 @@ public class NodePair {
     }
 
     public Optional<CommitMetadata> getCommitMetadata() {
-        return snapshotSource.map(SnapshotSource::getCommitMetadata);
-    }
-
-    public Optional<SnapshotSource> getSnapshotSource() {
-        return snapshotSource;
+        return commitMetadata;
     }
 
     public PropertyChangeType getChangeType(JaversProperty property) {
@@ -166,6 +159,6 @@ public class NodePair {
     }
 
     public PropertyChangeMetadata createPropertyChangeMetadata(JaversProperty property) {
-        return new PropertyChangeMetadata(getGlobalId(), property.getName(), snapshotSource, getChangeType(property));
+        return new PropertyChangeMetadata(getGlobalId(), property.getName(), getCommitMetadata(), getChangeType(property));
     }
 }

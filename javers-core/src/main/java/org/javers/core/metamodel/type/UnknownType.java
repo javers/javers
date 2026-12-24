@@ -1,5 +1,7 @@
 package org.javers.core.metamodel.type;
 
+import org.javers.common.exception.JaversException;
+import org.javers.common.exception.JaversExceptionCode;
 import org.javers.core.JaversBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +24,11 @@ public class UnknownType extends ManagedType {
                 "To fix this issue provide the fully-qualified package name of the class "+
                 "named '"+typeName+"' in the packagesToScan property."
         );
+    }
+
+    @Override
+    ManagedType spawn(ManagedClass managedClass, Optional<String> typeName) {
+        throw new JaversException(JaversExceptionCode.NOT_IMPLEMENTED);
     }
 
 }

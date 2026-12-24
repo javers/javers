@@ -1,7 +1,6 @@
 package org.javers.core.metamodel.type;
 
 import org.javers.common.reflection.JaversMember;
-import org.javers.core.metamodel.property.DisplayNameAnnConfig;
 import org.javers.core.metamodel.property.Property;
 
 import java.util.function.Supplier;
@@ -22,7 +21,7 @@ public class JaversProperty extends Property {
     private final boolean isListedAsShallowReference;
 
     public JaversProperty(Supplier<JaversType> propertyType, Property property) {
-        this(propertyType, property.getMember(), property.hasTransientAnn(), property.hasShallowReferenceAnn(), property.getName(), property.isHasIncludedAnn(), new DisplayNameAnnConfig(property.hasDisplayNameAnn(), property.getDisplayNameOrder()), false);
+        this(propertyType, property.getMember(), property.hasTransientAnn(), property.hasShallowReferenceAnn(), property.getName(), property.isHasIncludedAnn(), false);
     }
 
     private JaversProperty(Supplier<JaversType> propertyType,
@@ -31,9 +30,8 @@ public class JaversProperty extends Property {
                            boolean hasShallowReferenceAnn,
                            String name,
                            boolean hasIncludedAnn,
-                           DisplayNameAnnConfig displayNameAnnConfig,
                            boolean isListedAsShallowReference) {
-      super(member, hasTransientAnn, hasShallowReferenceAnn, name, hasIncludedAnn, displayNameAnnConfig);
+      super(member, hasTransientAnn, hasShallowReferenceAnn, name, hasIncludedAnn);
       this.propertyType = propertyType;
       this.isListedAsShallowReference = isListedAsShallowReference;
     }
@@ -91,7 +89,6 @@ public class JaversProperty extends Property {
               hasShallowReferenceAnn(),
               getName(),
               isHasIncludedAnn(),
-              new DisplayNameAnnConfig(hasDisplayNameAnn(), getDisplayNameOrder()),
               true);
     }
 
