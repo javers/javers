@@ -172,11 +172,7 @@ class SnapshotQuery {
         else {
             selectBuilder.and(
                 "(  " + basePredicate +
-                    "  OR g.owner_id_fk in ( "+
-                    "     select g1." + GLOBAL_ID_PK + " from " + snapshotTableName() + " s1 "+
-                    "     INNER JOIN " + globalIdTableName() + " g1 ON g1." + GLOBAL_ID_PK + "= s1."+ SNAPSHOT_GLOBAL_ID_FK +
-                    "     and  s1." + basePredicate + ")"+
-                ")");
+                    "  OR o." + GLOBAL_ID_TYPE_NAME + " in (" + ToStringBuilder.join(managedTypeNames) + "))");
         }
     }
 
@@ -236,14 +232,6 @@ class SnapshotQuery {
             }
             return resultSet.getString(SNAPSHOT_STATE);
         }
-    }
-
-    private String snapshotTableName() {
-        return tableNameProvider.getSnapshotTableNameWithSchema();
-    }
-
-    private String globalIdTableName() {
-        return tableNameProvider.getGlobalIdTableNameWithSchema();
     }
 
     private String commitPropertyTableName() {
