@@ -27,4 +27,5 @@ javers:
   sqlGlobalIdSequenceName: 'cust_jv_global_id_pk_seq'
   sqlCommitSequenceName: 'cust_jv_commit_pk_seq'
   sqlSnapshotSequenceName: 'cust_jv_snapshot_pk_seq'
+  sqlSnapshotStateColumnType: 'VARCHAR(200000)'
   usePrimitiveDefaults: false

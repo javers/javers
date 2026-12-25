@@ -19,6 +19,13 @@ public class JaversSqlProperties extends JaversSpringProperties {
     private String sqlCommitSequenceName;
     private String sqlSnapshotSequenceName;
 
+    /**
+     * SQL type of the state column, used when JaVers creates the snapshot table, for example LONGTEXT on MySQL.
+     * It has to be a character type (on Oracle, a CLOB type).
+     * An existing table is not altered. By default, the text type of the current SQL dialect is used.
+     */
+    private String sqlSnapshotStateColumnType;
+
 
     public boolean isSqlSchemaManagementEnabled() {
         return sqlSchemaManagementEnabled;
@@ -110,5 +117,13 @@ public class JaversSqlProperties extends JaversSpringProperties {
 
     public void setSqlSnapshotSequenceName(String sqlSnapshotSequenceName) {
         this.sqlSnapshotSequenceName = sqlSnapshotSequenceName;
+    }
+
+    public String getSqlSnapshotStateColumnType() {
+        return sqlSnapshotStateColumnType;
+    }
+
+    public void setSqlSnapshotStateColumnType(String sqlSnapshotStateColumnType) {
+        this.sqlSnapshotStateColumnType = sqlSnapshotStateColumnType;
     }
 }
