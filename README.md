@@ -110,8 +110,8 @@ This project exists thanks to all the people who contribute their work:
    When it's done, the new version should be published to
    [Maven Central](https://central.sonatype.com/artifact/org.javers/javers-core).
 1. Merge the website PR.
-1. Update the released issues: change the label to `fixed & released`
-   and add a comment: `Fixed & released in X.Y.Z`.
+1. Update the released issues: change the label to `fixed & released`,
+   add a comment: `Fixed & released in X.Y.Z`, and close them.
 
 ## License
 JaVers is licensed under Apache License Version 2.0, see the LICENSE file.
