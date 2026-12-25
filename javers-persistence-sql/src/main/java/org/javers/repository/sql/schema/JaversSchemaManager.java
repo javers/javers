@@ -256,6 +256,7 @@ public class JaversSchemaManager extends SchemaNameAware {
                             && !tableSchemaName.equals("")
                             && (!(this.dialect instanceof MsSqlDialect) || !tableSchemaName.equalsIgnoreCase("dbo"))
                             && (!(this.dialect instanceof OracleDialect) || !tableSchemaName.equalsIgnoreCase("system"))
+                            && !tableSchemaName.equalsIgnoreCase(connection.getSchema())
                     );
 
                     return true;

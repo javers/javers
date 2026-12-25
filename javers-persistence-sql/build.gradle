@@ -17,15 +17,15 @@ dependencies {
     testImplementation 'com.h2database:h2'
     testImplementation 'org.postgresql:postgresql'
     testImplementation 'org.mariadb.jdbc:mariadb-java-client'
-    testImplementation 'mysql:mysql-connector-java:8.0.14'
+    testImplementation 'com.mysql:mysql-connector-j'
     testImplementation 'org.codehaus.gpars:gpars:1.2.1'
     testImplementation "org.testcontainers:testcontainers-spock"
     testImplementation "org.testcontainers:testcontainers-mssqlserver"
     testImplementation "org.testcontainers:testcontainers-postgresql"
     testImplementation "org.testcontainers:testcontainers-mysql"
-    testImplementation "org.testcontainers:testcontainers-oracle-xe"
+    testImplementation "org.testcontainers:testcontainers-oracle-free"
     testImplementation "com.microsoft.sqlserver:mssql-jdbc"
-    testImplementation "com.oracle.ojdbc:ojdbc8:19.3.0.0"
+    testImplementation "com.oracle.database.jdbc:ojdbc11"
 }
 
 task integrationTest(type: Test) {
@@ -39,8 +39,17 @@ task integrationTest(type: Test) {
     }
 }
 
+task dockerTest(type: Test) {
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching 'org.javers.repository.sql.integration.docker.*'
+    }
+    testLogging {
+        exceptionFormat = 'full'
+        events 'failed', 'passed'
+    }
+}
+
 test {
     exclude 'org/javers/repository/sql/integration/**'
 }
-
-
