@@ -411,7 +411,7 @@ public class MongoRepository implements JaversRepository, ConfigurationAware {
         return Filters.eq(OBJECT_ID, document.getObjectId("_id"));
     }
 
-    private MongoCursor<Document> getMongoSnapshotsCursor(Bson query, Optional<QueryParams> queryParams, Optional<ClientSession> clientSession) {
+    private MongoCursor<Document> getMongoSnapshotsCursor(Bson query, Optional<QueryParams> queryParams, Optional<ClientSession> clientSession, boolean sortByDate) {
         final MongoCollection<Document> collection = snapshotsCollection();
         final Bson filter = applyQueryParams(query, queryParams);
 
@@ -419,7 +419,10 @@ public class MongoRepository implements JaversRepository, ConfigurationAware {
                 .map(session -> collection.find(session, filter))
                 .orElseGet(() -> collection.find(filter));
 
-        if (coreConfiguration.getCommitIdGenerator() == CommitIdGenerator.SYNCHRONIZED_SEQUENCE) {
+        if (sortByDate) {
+            findIterable.sort(orderBy(descending(COMMIT_DATE_INSTANT, OBJECT_ID)));
+        }
+        else if (coreConfiguration.getCommitIdGenerator() == CommitIdGenerator.SYNCHRONIZED_SEQUENCE) {
             findIterable.sort(orderBy(descending(COMMIT_ID, OBJECT_ID)));
         }
         else {
@@ -529,13 +532,14 @@ public class MongoRepository implements JaversRepository, ConfigurationAware {
 
     private Optional<CdoSnapshot> getLatest(Bson idQuery, Optional<ClientSession> clientSession) {
         QueryParams queryParams = QueryParamsBuilder.withLimit(1).build();
-        MongoCursor<Document> mongoLatest = getMongoSnapshotsCursor(idQuery, Optional.of(queryParams), clientSession);
+        // not sorted by date: a wrong server clock could pick an old version
+        MongoCursor<Document> mongoLatest = getMongoSnapshotsCursor(idQuery, Optional.of(queryParams), clientSession, false);
         return getOne(mongoLatest).map(d -> readFromDBObject(d));
     }
 
     private List<CdoSnapshot> queryForSnapshots(Bson query, Optional<QueryParams> queryParams, Optional<ClientSession> clientSession) {
         List<CdoSnapshot> snapshots = new ArrayList<>();
-        try (MongoCursor<Document> mongoSnapshots = getMongoSnapshotsCursor(query, queryParams, clientSession)) {
+        try (MongoCursor<Document> mongoSnapshots = getMongoSnapshotsCursor(query, queryParams, clientSession, true)) {
             while (mongoSnapshots.hasNext()) {
                 Document dbObject = mongoSnapshots.next();
                 snapshots.add(readFromDBObject(dbObject));
