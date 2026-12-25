@@ -12,14 +12,26 @@ before_script:
 - mysql -e 'CREATE DATABASE travis_ci_test;' -u root
 - mysql -e "CREATE USER 'javers'@'localhost' IDENTIFIED BY 'javers';" -u root
 - mysql -e "GRANT ALL PRIVILEGES ON travis_ci_test.* TO 'javers'@'localhost' WITH GRANT OPTION;" -u root
-script:
-- ./gradlew build
-- ./gradlew integrationTest
-deploy:
-  skip_cleanup: true
-  provider: script
-  script: travis/deployToSonatype.sh
-  on:
-    tags: true
-    branch: master
-
+jobs:
+  include:
+    - name: build and integration tests
+      script:
+      - ./gradlew build
+      - ./gradlew integrationTest
+      deploy:
+        skip_cleanup: true
+        provider: script
+        script: travis/deployToSonatype.sh
+        on:
+          tags: true
+          branch: master
+    # trial job, to see how all tests perform on Travis
+    - name: all tests
+      services:
+        - postgresql
+        - mysql
+        - docker
+      script:
+      - ./gradlew build
+      - ./gradlew integrationTest
+      - ./gradlew dockerTest
