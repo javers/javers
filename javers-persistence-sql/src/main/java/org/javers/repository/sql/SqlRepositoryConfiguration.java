@@ -22,10 +22,13 @@ public class SqlRepositoryConfiguration {
     private final String commitSequenceName;
     private final String snapshotSequenceName;
 
+    private final String snapshotStateColumnType;
+
     SqlRepositoryConfiguration(boolean globalIdCacheDisabled, boolean sequenceAllocationEnabled, String schemaName,
                                boolean schemaManagementEnabled, String globalIdTableName,
                                String commitTableName, String snapshotTableName, String commitPropertyTableName,
-                               String globalIdSequenceName, String commitSequenceName, String snapshotSequenceName
+                               String globalIdSequenceName, String commitSequenceName, String snapshotSequenceName,
+                               String snapshotStateColumnType
                                ) {
         Validate.argumentCheck(schemaName == null || !schemaName.isEmpty(),"schemaName should be null or non-empty");
 
@@ -40,6 +43,7 @@ public class SqlRepositoryConfiguration {
         this.globalIdSequenceName = globalIdSequenceName;
         this.commitSequenceName = commitSequenceName;
         this.snapshotSequenceName = snapshotSequenceName;
+        this.snapshotStateColumnType = snapshotStateColumnType;
     }
 
     public boolean isGlobalIdCacheDisabled() {
@@ -91,6 +95,13 @@ public class SqlRepositoryConfiguration {
 
     public Optional<String> getSnapshotSequenceName() {
         return Optional.ofNullable(snapshotSequenceName);
+    }
+
+    /**
+     * Empty means the default text type of the current SQL dialect
+     */
+    public Optional<String> getSnapshotStateColumnType() {
+        return Optional.ofNullable(snapshotStateColumnType);
     }
 
 }

@@ -88,6 +88,7 @@ public class JaversSqlAutoConfiguration {
                 .withGlobalIdSequenceName(javersSqlProperties.getSqlGlobalIdSequenceName())
                 .withCommitSequenceName(javersSqlProperties.getSqlCommitSequenceName())
                 .withSnapshotSequenceName(javersSqlProperties.getSqlSnapshotSequenceName())
+                .withSnapshotStateColumnType(javersSqlProperties.getSqlSnapshotStateColumnType())
                 .build();
     }
 
