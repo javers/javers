@@ -25,8 +25,9 @@ jobs:
         on:
           tags: true
           branch: master
-    # PostgreSQL and MySQL are tested in the first job
+    # PostgreSQL and MySQL are tested in the first job, release (tag) builds run only the first job
     - name: Oracle and SQL Server tests
+      if: tag IS blank
       services:
         - docker
       install: skip
