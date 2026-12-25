@@ -1,12 +1,11 @@
 package org.javers.core.diff.changetype;
 
+import org.javers.core.diff.SnapshotSource;
 import org.javers.common.string.PrettyValuePrinter;
 import org.javers.common.validation.Validate;
-import org.javers.core.commit.CommitMetadata;
 import org.javers.core.diff.Change;
 import org.javers.core.metamodel.object.GlobalId;
 
-import java.util.Optional;
 
 /**
  * New object added to a graph
@@ -15,12 +14,13 @@ import java.util.Optional;
  */
 public final class NewObject extends Change {
 
-    NewObject(GlobalId newId, Optional<Object> newCdo) {
-        this(newId, newCdo, Optional.empty());
-    }
-
-    public NewObject(GlobalId newId, Optional<Object> newCdo, Optional<CommitMetadata> commitMetadata) {
-        super(newId, newCdo, commitMetadata);
+    /**
+     * @param newId not null
+     * @param newCdo nullable, present for {@code javers.compare()} and {@code javers.commit()}
+     * @param snapshotSource nullable, present for {@code javers.commit()} and {@code javers.findChanges()}
+     */
+    public NewObject(GlobalId newId, Object newCdo, SnapshotSource snapshotSource) {
+        super(newId, newCdo, snapshotSource);
     }
 
     @Override

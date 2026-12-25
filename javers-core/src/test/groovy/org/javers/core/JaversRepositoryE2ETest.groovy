@@ -1401,6 +1401,18 @@ class JaversRepositoryE2ETest extends Specification {
         changes.find{it instanceof ValueChange}.affectedGlobalId.value() == "$sName/1#valueObjectRef"
     }
 
+    def "should not return nested Value Objects when querying by Value Object class withChildValueObjects"() {
+        given:
+        javers.commit("author", new SnapshotEntity(id: 1,
+                valueObjectRef: new DummyAddress(city: "London", networkAddress: new DummyNetworkAddress(address: "v1"))))
+
+        when:
+        def snapshots = javers.findSnapshots(QueryBuilder.byClass(DummyAddress).withChildValueObjects().build())
+
+        then:
+        snapshots*.globalId*.value() == [SnapshotEntity.name + "/1#valueObjectRef"]
+    }
+
     def "should persist commits in multiple-instances environment"(){
         given:
         def threads = 10

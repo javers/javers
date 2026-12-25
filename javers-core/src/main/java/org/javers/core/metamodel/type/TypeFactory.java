@@ -3,6 +3,8 @@ package org.javers.core.metamodel.type;
 import java.lang.reflect.TypeVariable;
 import java.util.*;
 
+import org.javers.common.exception.JaversException;
+import org.javers.common.exception.JaversExceptionCode;
 import org.javers.common.validation.Validate;
 import org.javers.core.metamodel.clazz.*;
 import org.javers.core.metamodel.scanner.ClassScan;
@@ -141,13 +143,26 @@ class TypeFactory {
 
             ManagedClass managedClass = managedClassFactory.createFromPrototype(javaRichType.javaClass, javaRichType.getScan(),
                     managedPrototype.getManagedClass().getManagedPropertiesFilter());
-            return managedPrototype.spawn(managedClass, javaRichType.getScan().typeName());
+            return spawnManagedType(managedPrototype, managedClass, javaRichType.getScan().typeName());
         } else if (prototype instanceof CustomType) {
             CustomType customTypePrototype = (CustomType) prototype;
             return new CustomType(customTypePrototype.getBaseJavaType(), customTypePrototype.getComparator());
         } else {
             return prototype.spawn(javaRichType.javaType); //delegate to simple constructor
         }
+    }
+
+    private ManagedType spawnManagedType(ManagedType managedPrototype, ManagedClass managedClass, Optional<String> typeName) {
+        if (managedPrototype instanceof ShallowReferenceType) {
+            return new ShallowReferenceType(managedClass, ((ShallowReferenceType) managedPrototype).getIdProperties(), typeName);
+        }
+        if (managedPrototype instanceof EntityType) {
+            return entityTypeFactory.spawn((EntityType) managedPrototype, managedClass, typeName);
+        }
+        if (managedPrototype instanceof ValueObjectType) {
+            return new ValueObjectType(managedClass, typeName, ((ValueObjectType) managedPrototype).isDefaultType());
+        }
+        throw new JaversException(JaversExceptionCode.NOT_IMPLEMENTED);
     }
 
     private JaversType createDefaultType(JavaRichType t) {

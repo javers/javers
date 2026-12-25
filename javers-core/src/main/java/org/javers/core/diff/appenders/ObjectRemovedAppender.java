@@ -14,7 +14,7 @@ class ObjectRemovedAppender implements NodeChangeAppender {
     public Set<Change> getChangeSet(GraphPair graphPair) {
         return (Set)graphPair.getOnlyOnLeft().stream()
                 .filter(it -> !(it.getManagedType() instanceof ValueObjectType) )
-                .map(input -> new ObjectRemoved(input.getGlobalId(), input.wrappedCdo(), graphPair.getCommitMetadata()))
+                .map(input -> new ObjectRemoved(input.getGlobalId(), input.wrappedCdo().orElse(null), graphPair.getSnapshotSource(input.getGlobalId()).orElse(null)))
                 .collect(Collectors.toSet());
     }
 }
