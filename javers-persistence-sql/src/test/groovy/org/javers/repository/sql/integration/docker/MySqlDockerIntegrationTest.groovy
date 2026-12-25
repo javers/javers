@@ -13,12 +13,12 @@ import java.sql.DriverManager
 class MySqlDockerIntegrationTest extends JaversSqlRepositoryE2ETest {
 
     @Shared
-    public MySQLContainer postgres = new MySQLContainer()
+    public MySQLContainer mysql = new MySQLContainer("mysql:8.4")
 
     Connection createConnection() {
-       String url = postgres.jdbcUrl
-       String user = postgres.username
-       String pass = postgres.password
+       String url = mysql.jdbcUrl
+       String user = mysql.username
+       String pass = mysql.password
 
        DriverManager.getConnection(url, user, pass)
     }
