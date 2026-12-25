@@ -66,7 +66,9 @@ class ReflectionUtilTest extends Specification {
 
     def "should calculate hierarchy distance as follow (parents first, interfaces last)"() {
         expect:
-        ReflectionUtil.calculateHierarchyDistance(TreeMap) == [AbstractMap, NavigableMap, Cloneable, Serializable, SortedMap, Map]
+        ReflectionUtil.calculateHierarchyDistance(HierarchyTestClasses.Child) == [
+                HierarchyTestClasses.Parent,
+                HierarchyTestClasses.Leaf, Cloneable, Serializable, HierarchyTestClasses.Middle, HierarchyTestClasses.Root]
     }
 
     def "should get all methods from a given class without inheritance duplicates"(){
