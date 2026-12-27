@@ -6,8 +6,10 @@ import org.javers.common.validation.Validate;
 import org.javers.core.commit.CommitMetadata;
 import org.javers.core.diff.Change;
 import org.javers.core.diff.changetype.PropertyChange;
+import org.javers.core.metamodel.object.CdoSnapshot;
 import org.javers.core.metamodel.object.GlobalId;
 import org.javers.repository.jql.JqlQuery;
+import org.javers.repository.jql.QueryBuilder;
 
 import java.io.Serializable;
 import java.util.*;
@@ -40,11 +42,40 @@ import static org.javers.common.validation.Validate.argumentIsNotNull;
 public class Changes extends AbstractList<Change> implements Serializable {
     private final List<Change> changes;
     private final transient PrettyValuePrinter valuePrinter;
+    private final transient CdoSnapshot nextSnapshot;
 
     public Changes(List<Change> changes, PrettyValuePrinter valuePrinter) {
+        this(changes, valuePrinter, null);
+    }
+
+    /**
+     * @param nextSnapshot nullable, see {@link #getNextSnapshot()}
+     */
+    public Changes(List<Change> changes, PrettyValuePrinter valuePrinter, CdoSnapshot nextSnapshot) {
         Validate.argumentsAreNotNull(changes, valuePrinter);
         this.changes = Collections.unmodifiableList(changes);
         this.valuePrinter = valuePrinter;
+        this.nextSnapshot = nextSnapshot;
+    }
+
+    /**
+     * Tells if there are more Changes to load.
+     * <br/><br/>
+     *
+     * <ul>
+     *     <li>Empty &mdash; there are no more Changes matching the query.</li>
+     *     <li>Non-empty &mdash; there are more Changes matching the query,
+     *     but they were cut off by {@link QueryBuilder#limit(int)}.
+     *     Use {@link QueryBuilder#skip(int)} to load them.</li>
+     * </ul>
+     *
+     * Works only for Changes returned by {@link Javers#findChanges(JqlQuery)}.
+     *
+     * @return the first Snapshot cut off by the limit
+     * @since 8.0
+     */
+    public Optional<CdoSnapshot> getNextSnapshot() {
+        return Optional.ofNullable(nextSnapshot);
     }
 
     /**

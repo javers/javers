@@ -1,6 +1,9 @@
 package org.javers.repository.api;
 
 import org.javers.common.collections.Lists;
+import org.javers.common.collections.Pair;
+import org.javers.core.Changes;
+import org.javers.core.CoreConfiguration;
 import org.javers.core.commit.Commit;
 import org.javers.core.commit.CommitId;
 import org.javers.core.diff.Change;
@@ -26,42 +29,49 @@ public class JaversExtendedRepository implements JaversRepository {
     private final JaversRepository delegate;
     private final SnapshotDiffer snapshotDiffer;
     private final PreviousSnapshotsCalculator previousSnapshotsCalculator;
+    private final CoreConfiguration javersCoreConfiguration;
 
-    public JaversExtendedRepository(JaversRepository delegate, SnapshotDiffer snapshotDiffer) {
+    public JaversExtendedRepository(JaversRepository delegate, SnapshotDiffer snapshotDiffer, CoreConfiguration javersCoreConfiguration) {
         this.delegate = delegate;
         this.snapshotDiffer = snapshotDiffer;
+        this.javersCoreConfiguration = javersCoreConfiguration;
         previousSnapshotsCalculator = new PreviousSnapshotsCalculator(input -> getSnapshots(input));
     }
 
-    public List<Change> getChangeHistory(GlobalId globalId, QueryParams queryParams) {
+    public Changes getChangeHistory(GlobalId globalId, QueryParams queryParams) {
         argumentsAreNotNull(globalId, queryParams);
 
-        List<CdoSnapshot> snapshots = getStateHistory(globalId, queryParams);
-        List<Change> changes = getChangesIntroducedBySnapshots(snapshots);
+        // not this.getStateHistory(), it can add the master Entity snapshot over the limit
+        Pair<List<CdoSnapshot>, CdoSnapshot> snapshots = cutToLimit(delegate.getStateHistory(globalId, limitPlusOne(queryParams)), queryParams);
+        List<CdoSnapshot> withMasterEntity = loadMasterEntitySnapshotIfNecessary(globalId, queryParams, snapshots.left());
 
-        return filterChangesByPropertyNames(changes, queryParams);
+        return filteredChanges(withMasterEntity, snapshots.right(), queryParams);
     }
 
-    public List<Change> getChangeHistory(Set<ManagedType> givenClasses, QueryParams queryParams) {
+    public Changes getChangeHistory(Set<ManagedType> givenClasses, QueryParams queryParams) {
         argumentsAreNotNull(givenClasses, queryParams);
 
-        List<CdoSnapshot> snapshots = getStateHistory(givenClasses, queryParams);
-        List<Change> changes = getChangesIntroducedBySnapshots(snapshots);
-        return filterChangesByPropertyNames(changes, queryParams);
+        Pair<List<CdoSnapshot>, CdoSnapshot> snapshots = cutToLimit(getStateHistory(givenClasses, limitPlusOne(queryParams)), queryParams);
+
+        return filteredChanges(snapshots.left(), snapshots.right(), queryParams);
     }
 
-    public List<Change> getValueObjectChangeHistory(EntityType ownerEntity, String path, QueryParams queryParams) {
+    public Changes getValueObjectChangeHistory(EntityType ownerEntity, String path, QueryParams queryParams) {
         argumentsAreNotNull(ownerEntity, path, queryParams);
 
-        List<CdoSnapshot> snapshots = getValueObjectStateHistory(ownerEntity, path, queryParams);
-        return getChangesIntroducedBySnapshots(snapshots);
+        Pair<List<CdoSnapshot>, CdoSnapshot> snapshots = cutToLimit(getValueObjectStateHistory(ownerEntity, path, limitPlusOne(queryParams)), queryParams);
+        List<Change> changes = getChangesIntroducedBySnapshots(snapshots.left());
+
+        return new Changes(changes, javersCoreConfiguration.getPrettyValuePrinter(), snapshots.right());
     }
 
-    public List<Change> getChanges(QueryParams queryParams) {
+    public Changes getChanges(QueryParams queryParams) {
         argumentsAreNotNull(queryParams);
 
-        List<CdoSnapshot> snapshots = getSnapshots(queryParams);
-        return getChangesIntroducedBySnapshots(snapshots);
+        Pair<List<CdoSnapshot>, CdoSnapshot> snapshots = cutToLimit(getSnapshots(limitPlusOne(queryParams)), queryParams);
+        List<Change> changes = getChangesIntroducedBySnapshots(snapshots.left());
+
+        return new Changes(changes, javersCoreConfiguration.getPrettyValuePrinter(), snapshots.right());
     }
 
     @Override
@@ -70,11 +80,7 @@ public class JaversExtendedRepository implements JaversRepository {
 
         List<CdoSnapshot> snapshots = delegate.getStateHistory(globalId, queryParams);
 
-        if (globalId instanceof InstanceId && queryParams.isAggregate()) {
-            return loadMasterEntitySnapshotIfNecessary((InstanceId) globalId, snapshots);
-        } else {
-            return snapshots;
-        }
+        return loadMasterEntitySnapshotIfNecessary(globalId, queryParams, snapshots);
     }
 
     @Override
@@ -168,6 +174,34 @@ public class JaversExtendedRepository implements JaversRepository {
         delegate.ensureSchema();
     }
 
+    /**
+     * One more snapshot than the user asked for, to know if there is something more to load,
+     * see {@link Changes#getNextSnapshot()}
+     */
+    private QueryParams limitPlusOne(QueryParams queryParams) {
+        boolean overflow = (long) queryParams.skip() + queryParams.limit() >= Integer.MAX_VALUE;
+        if (overflow) {
+            return queryParams;
+        }
+        return QueryParamsBuilder.copy(queryParams).limit(queryParams.limit() + 1).build();
+    }
+
+    private Changes filteredChanges(List<CdoSnapshot> snapshots, CdoSnapshot nextSnapshot, QueryParams queryParams) {
+        List<Change> changes = getChangesIntroducedBySnapshots(snapshots);
+        return new Changes(filterChangesByPropertyNames(changes, queryParams), javersCoreConfiguration.getPrettyValuePrinter(), nextSnapshot);
+    }
+
+    /**
+     * @return snapshots cut to the limit, and the next snapshot or null if there is nothing more to load
+     */
+    private Pair<List<CdoSnapshot>, CdoSnapshot> cutToLimit(List<CdoSnapshot> snapshots, QueryParams queryParams) {
+        int limit = queryParams.limit();
+        if (snapshots.size() <= limit) {
+            return new Pair<>(snapshots, null);
+        }
+        return new Pair<>(snapshots.subList(0, limit), snapshots.get(limit));
+    }
+
     private List<Change> filterChangesByPropertyNames(List<Change> changes, final QueryParams queryParams) {
         if (queryParams.changedProperties().size() == 0){
             return changes;
@@ -179,6 +213,13 @@ public class JaversExtendedRepository implements JaversRepository {
 
     private List<Change> getChangesIntroducedBySnapshots(List<CdoSnapshot> snapshots) {
         return snapshotDiffer.calculateDiffs(snapshots, previousSnapshotsCalculator.calculate(snapshots));
+    }
+
+    private List<CdoSnapshot> loadMasterEntitySnapshotIfNecessary(GlobalId globalId, QueryParams queryParams, List<CdoSnapshot> alreadyLoaded) {
+        if (globalId instanceof InstanceId && queryParams.isAggregate()) {
+            return loadMasterEntitySnapshotIfNecessary((InstanceId) globalId, alreadyLoaded);
+        }
+        return alreadyLoaded;
     }
 
     //required for the corner case, when valueObject snapshots consume all the limit
