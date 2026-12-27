@@ -74,7 +74,7 @@ public class FixedSchemaFactory extends SchemaNameAware {
         primaryKey(SNAPSHOT_PK, schema, relationBuilder, getSnapshotTablePkSeqName().localName());
         relationBuilder.withAttribute().string(SNAPSHOT_TYPE).withMaxLength(200).and()
                        .withAttribute().longAttr(SNAPSHOT_VERSION).and();
-        snapshotStateColumn(dialect, relationBuilder);
+        stateColumn(dialect, relationBuilder);
         relationBuilder
                        .withAttribute().text(SNAPSHOT_CHANGED).and()
                        .withAttribute().string(SNAPSHOT_MANAGED_TYPE).withMaxLength(200).and();
@@ -88,9 +88,14 @@ public class FixedSchemaFactory extends SchemaNameAware {
         return schema;
     }
 
-    private void snapshotStateColumn(Dialect dialect, RelationBuilder relationBuilder) {
-        String columnType = configuration.getSnapshotStateColumnType().orElse(dialect.types().text());
-        new CustomTypeAttributeBuilder(new CustomTypeAttribute(dialect, SNAPSHOT_STATE, columnType), relationBuilder).and();
+    private void stateColumn(Dialect dialect, RelationBuilder relationBuilder) {
+        String type = configuration.getSnapshotStateColumnType().orElse(dialect.types().text());
+        TextAttribute column = new TextAttribute(dialect, SNAPSHOT_STATE) {
+            @Override protected String getTypeDefinition() { return type; }
+        };
+        new AttributeBuilder<AttributeBuilder, TextAttribute>(column, relationBuilder) {
+            @Override protected AttributeBuilder self() { return this; }
+        }.and();
     }
 
     private Schema commitTableSchema(Dialect dialect) {
@@ -202,34 +207,6 @@ public class FixedSchemaFactory extends SchemaNameAware {
         relationBuilder.withAttribute().longAttr(pkColName).withAdditionalModifiers("AUTO_INCREMENT").notNull().and()
                 .primaryKey("jv_"+pkColName).using(pkColName).and();
         schema.addSequence(seqNameLocal).build();
-    }
-
-    /**
-     * PolyJDBC has no API for setting a column type explicitly
-     */
-    private static class CustomTypeAttribute extends TextAttribute {
-        private final String columnType;
-
-        CustomTypeAttribute(Dialect dialect, String name, String columnType) {
-            super(dialect, name);
-            this.columnType = columnType;
-        }
-
-        @Override
-        protected String getTypeDefinition() {
-            return columnType;
-        }
-    }
-
-    private static class CustomTypeAttributeBuilder extends AttributeBuilder<CustomTypeAttributeBuilder, CustomTypeAttribute> {
-        CustomTypeAttributeBuilder(CustomTypeAttribute attribute, RelationBuilder parent) {
-            super(attribute, parent);
-        }
-
-        @Override
-        protected CustomTypeAttributeBuilder self() {
-            return this;
-        }
     }
 
     static class IndexedCols {

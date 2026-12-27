@@ -173,27 +173,8 @@ public class SqlRepositoryBuilder extends AbstractContainerBuilder {
     }
 
     /**
-     * SQL type of the {@code state} column in the snapshot table ({@code jv_snapshot}),
-     * used by JaVers when creating this table.
-     * If null or empty, the default text type of the current SQL dialect is used
-     * ({@code TEXT} on MySQL).
-     * <br/><br/>
-     *
-     * On MySQL, {@code TEXT} is limited to 64 KB. If your snapshots are bigger, use
-     * {@code MEDIUMTEXT} or {@code LONGTEXT}.
-     * <br/><br/>
-     *
-     * The given type is put into the {@code CREATE TABLE} statement as is, so it has to be a character type
-     * supported by your database (on Oracle, it has to be a {@code CLOB} type).
-     * <br/><br/>
-     *
-     * <b>An existing snapshot table is not altered.</b> If JaVers has already created it,
-     * change the column type manually, for example:
-     * <pre>
-     * ALTER TABLE jv_snapshot MODIFY state LONGTEXT;
-     * </pre>
-     *
-     * @param snapshotStateColumnType for example {@code "LONGTEXT"}
+     * SQL type of the {@code state} column in the snapshot table, for example {@code LONGTEXT} on MySQL.
+     * Used only when JaVers creates the table, an existing table is not altered.
      */
     public SqlRepositoryBuilder withSnapshotStateColumnType(String snapshotStateColumnType) {
         if(isNonEmpty(snapshotStateColumnType)) {

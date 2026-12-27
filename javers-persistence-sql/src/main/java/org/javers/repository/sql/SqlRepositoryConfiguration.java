@@ -97,9 +97,6 @@ public class SqlRepositoryConfiguration {
         return Optional.ofNullable(snapshotSequenceName);
     }
 
-    /**
-     * Empty means the default text type of the current SQL dialect
-     */
     public Optional<String> getSnapshotStateColumnType() {
         return Optional.ofNullable(snapshotStateColumnType);
     }
