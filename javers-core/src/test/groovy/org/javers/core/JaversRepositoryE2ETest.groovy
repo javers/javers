@@ -906,6 +906,34 @@ class JaversRepositoryE2ETest extends Specification {
         changes.collect { it.right } == [4, 3]
     }
 
+    def "findChanges() should return only changes matching the query when only a Value Object changed"() {
+        given:
+        javers.commit("author", new SnapshotEntity(id: 1, valueObjectRef: new DummyAddress(city: "London")))
+        javers.commit("another author", new SnapshotEntity(id: 1, valueObjectRef: new DummyAddress(city: "Paris")))
+
+        when:
+        def changes = javers.findChanges(byInstanceId(1, SnapshotEntity)
+                .withChildValueObjects().byAuthor("another author").build())
+
+        then:
+        changes.collect { it.commitMetadata.get().author } == ["another author"]
+    }
+
+    def "findChanges() should return only changes of a given property when querying for any domain object"() {
+        given:
+        def entity = new SnapshotEntity(id: 1, intProperty: 1, arrayOfIntegers: [1])
+        javers.commit("author", entity)
+        entity.intProperty = 2
+        entity.arrayOfIntegers = [2]
+        javers.commit("author", entity)
+
+        when:
+        def changes = javers.findChanges(anyDomainObject().withChangedProperty("intProperty").limit(1).build())
+
+        then:
+        changes.collect { it.propertyName } == ["intProperty"]
+    }
+
     def "findChanges() should accept the maximum limit"() {
         given:
         javers.commit("author", new SnapshotEntity(id: 1, intProperty: 1))
