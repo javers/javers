@@ -25,6 +25,7 @@ import org.javers.core.metamodel.type.ValueObjectType;
 import org.javers.repository.api.*;
 import org.javers.repository.mongo.model.MongoHeadId;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -370,7 +371,13 @@ public class MongoRepository implements JaversRepository, ConfigurationAware {
         Document dbObject = toDocument((JsonObject)jsonConverter.toJsonElement(snapshot));
         dbObject = mapKeyDotReplacer.replaceInSnapshotState(dbObject);
         dbObject.append(GLOBAL_ID_KEY, snapshot.getGlobalId().value());
+        useSortableCommitDate(dbObject, snapshot);
         return dbObject;
+    }
+
+    private void useSortableCommitDate(Document dbObject, CdoSnapshot snapshot) {
+        dbObject.get("commitMetadata", Document.class)
+                .put("commitDateInstant", SortableInstant.serialize(snapshot.getCommitMetadata().getCommitDateInstant()));
     }
 
     private MongoCollection<Document> snapshotsCollection() {
@@ -440,13 +447,13 @@ public class MongoRepository implements JaversRepository, ConfigurationAware {
                 query = Filters.and(query, Filters.gte(COMMIT_DATE, UtilTypeCoreAdapters.serialize(params.from().get())));
             }
             if (params.fromInstant().isPresent()) {
-                query = Filters.and(query, Filters.gte(COMMIT_DATE_INSTANT, UtilTypeCoreAdapters.serialize(params.fromInstant().get())));
+                query = Filters.and(query, Filters.gte(COMMIT_DATE_INSTANT, SortableInstant.serialize(params.fromInstant().get())));
             }
             if (params.to().isPresent()) {
                 query =  Filters.and(query, Filters.lte(COMMIT_DATE, UtilTypeCoreAdapters.serialize(params.to().get())));
             }
             if (params.toInstant().isPresent()) {
-                query = Filters.and(query, Filters.lte(COMMIT_DATE_INSTANT, UtilTypeCoreAdapters.serialize(params.toInstant().get())));
+                query = Filters.and(query, toInstantFilter(params.toInstant().get()));
             }
             if (params.toCommitId().isPresent()) {
                 query = Filters.and(query, Filters.lte(COMMIT_ID, params.toCommitId().get().valueAsNumber().doubleValue() + COMMIT_ID_PRECISION));
@@ -487,6 +494,14 @@ public class MongoRepository implements JaversRepository, ConfigurationAware {
 
         }
         return query;
+    }
+
+    private Bson toInstantFilter(Instant toInstant) {
+        return Filters.or(
+                Filters.lte(COMMIT_DATE_INSTANT, SortableInstant.serialize(toInstant)),
+                // the old format, saved before 8.0
+                Filters.eq(COMMIT_DATE_INSTANT, UtilTypeCoreAdapters.serialize(toInstant))
+        );
     }
 
     private Bson commitIdFilter(CommitId commitId) {
