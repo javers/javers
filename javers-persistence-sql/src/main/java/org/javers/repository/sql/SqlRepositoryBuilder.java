@@ -173,11 +173,24 @@ public class SqlRepositoryBuilder extends AbstractContainerBuilder {
     }
 
     /**
-     * SQL type of the {@code state} column in the snapshot table, for example {@code LONGTEXT} on MySQL.
-     * Used only when JaVers creates the table, an existing table is not altered.
+     * Overrides the SQL type of the {@code state} column in the snapshot table,
+     * where JaVers saves the state of domain objects as JSON.
+     * <br/><br/>
+     *
+     * By default, JaVers uses the proper type for your SQL dialect.
+     * Override it only if you have a good reason. The typical one is MySQL (and MariaDB),
+     * where the default {@code TEXT} is limited to 64 KB
+     * and saving a bigger snapshot fails. In this case, use {@code LONGTEXT}.
+     * <br/><br/>
+     *
+     * The type is used only when JaVers creates the table,
+     * an existing table has to be altered manually.
+     *
+     * @param snapshotStateColumnType null or blank means the default type
+     * @see <a href="https://javers.org/documentation/repository-configuration/#snapshot-state-column-type">Snapshot state column type</a>
      */
     public SqlRepositoryBuilder withSnapshotStateColumnType(String snapshotStateColumnType) {
-        if(isNonEmpty(snapshotStateColumnType)) {
+        if(snapshotStateColumnType != null && !snapshotStateColumnType.isBlank()) {
             this.snapshotStateColumnType = snapshotStateColumnType;
         }
         return this;
