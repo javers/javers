@@ -1,5 +1,6 @@
 package org.javers.spring.sql
 
+import groovy.sql.Sql
 import org.javers.core.CommitIdGenerator
 import org.javers.core.Javers
 import org.javers.core.MappingStyle
@@ -13,6 +14,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.ActiveProfiles
 import spock.lang.Specification
+
+import javax.sql.DataSource
 
 /**
  * @author pawelszymczyk
@@ -31,6 +34,9 @@ class JaversSqlAutoConfigurationTest extends Specification {
 
     @Autowired
     AuthorProvider provider
+
+    @Autowired
+    DataSource dataSource
 
     def "should read configuration from yml" () {
         expect:
@@ -64,6 +70,17 @@ class JaversSqlAutoConfigurationTest extends Specification {
         javersProperties.sqlGlobalIdSequenceName == "cust_jv_global_id_pk_seq"
         javersProperties.sqlCommitSequenceName == "cust_jv_commit_pk_seq"
         javersProperties.sqlSnapshotSequenceName == "cust_jv_snapshot_pk_seq"
+        javersProperties.sqlSnapshotStateColumnType == "VARCHAR(200000)"
+    }
+
+    def "should create the snapshot table with the state column type from yml" () {
+        when:
+        def column = new Sql(dataSource).firstRow("""select data_type, character_maximum_length from information_schema.columns
+                                                     where lower(table_name) = 'cust_jv_snapshot' and lower(column_name) = 'state'""")
+
+        then:
+        column.data_type == "CHARACTER VARYING"
+        column.character_maximum_length == 200_000
     }
 
     def "shouldHaveSpringSecurityAuthorProviderWhenSpringSecurityOnClasspath" () {

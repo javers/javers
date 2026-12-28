@@ -61,6 +61,7 @@ class JaversSqlAutoConfigurationDefaultPropsTest extends Specification {
         javersProperties.sqlGlobalIdSequenceName == null
         javersProperties.sqlCommitSequenceName == null
         javersProperties.sqlSnapshotSequenceName == null
+        javersProperties.sqlSnapshotStateColumnType == null
     }
 
     def "shouldHaveSpringSecurityAuthorProviderWhenSpringSecurityOnClasspath"() {

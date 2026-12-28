@@ -1,10 +1,13 @@
 package org.javers.repository.sql.schema;
 
 import org.javers.common.collections.Pair;
+import org.javers.repository.sql.SqlRepositoryConfiguration;
 import org.polyjdbc.core.dialect.*;
+import org.polyjdbc.core.schema.model.AttributeBuilder;
 import org.polyjdbc.core.schema.model.LongAttributeBuilder;
 import org.polyjdbc.core.schema.model.RelationBuilder;
 import org.polyjdbc.core.schema.model.Schema;
+import org.polyjdbc.core.schema.model.TextAttribute;
 import org.polyjdbc.core.util.StringUtils;
 
 import java.util.ArrayList;
@@ -45,10 +48,12 @@ public class FixedSchemaFactory extends SchemaNameAware {
     private final static int ORACLE_MAX_NAME_LEN = 30;
 
     private final Dialect dialect;
+    private final SqlRepositoryConfiguration configuration;
 
-    public FixedSchemaFactory(Dialect dialect, TableNameProvider tableNameProvider) {
+    public FixedSchemaFactory(Dialect dialect, TableNameProvider tableNameProvider, SqlRepositoryConfiguration configuration) {
         super(tableNameProvider);
         this.dialect = dialect;
+        this.configuration = configuration;
     }
 
     List<Pair<String, Schema>> allTablesSchema(Dialect dialect) {
@@ -68,9 +73,9 @@ public class FixedSchemaFactory extends SchemaNameAware {
         RelationBuilder relationBuilder = schema.addRelation(tableName.localName());
         primaryKey(SNAPSHOT_PK, schema, relationBuilder, getSnapshotTablePkSeqName().localName());
         relationBuilder.withAttribute().string(SNAPSHOT_TYPE).withMaxLength(200).and()
-                       .withAttribute().longAttr(SNAPSHOT_VERSION).and()
-                       .withAttribute().text(SNAPSHOT_STATE).and()
-                       .withAttribute().text(SNAPSHOT_CHANGED).and()
+                       .withAttribute().longAttr(SNAPSHOT_VERSION).and();
+        stateColumn(dialect, relationBuilder);
+        relationBuilder.withAttribute().text(SNAPSHOT_CHANGED).and()
                        .withAttribute().string(SNAPSHOT_MANAGED_TYPE).withMaxLength(200).and();
         foreignKey(tableName, SNAPSHOT_GLOBAL_ID_FK, false, getGlobalIdTableNameWithSchema(), GLOBAL_ID_PK, relationBuilder);
         foreignKey(tableName, SNAPSHOT_COMMIT_FK, false, getCommitTableNameWithSchema(), COMMIT_PK, relationBuilder);
@@ -80,6 +85,16 @@ public class FixedSchemaFactory extends SchemaNameAware {
         columnsIndex(tableName, schema, SNAPSHOT_COMMIT_FK);
 
         return schema;
+    }
+
+    private void stateColumn(Dialect dialect, RelationBuilder relationBuilder) {
+        String type = configuration.getSnapshotStateColumnType().orElse(dialect.types().text());
+        TextAttribute column = new TextAttribute(dialect, SNAPSHOT_STATE) {
+            @Override protected String getTypeDefinition() { return type; }
+        };
+        new AttributeBuilder<AttributeBuilder, TextAttribute>(column, relationBuilder) {
+            @Override protected AttributeBuilder self() { return this; }
+        }.and();
     }
 
     private Schema commitTableSchema(Dialect dialect) {

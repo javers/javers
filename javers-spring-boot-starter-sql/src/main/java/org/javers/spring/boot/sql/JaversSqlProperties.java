@@ -18,6 +18,7 @@ public class JaversSqlProperties extends JaversSpringProperties {
     private String sqlGlobalIdSequenceName;
     private String sqlCommitSequenceName;
     private String sqlSnapshotSequenceName;
+    private String sqlSnapshotStateColumnType;
 
 
     public boolean isSqlSchemaManagementEnabled() {
@@ -110,5 +111,13 @@ public class JaversSqlProperties extends JaversSpringProperties {
 
     public void setSqlSnapshotSequenceName(String sqlSnapshotSequenceName) {
         this.sqlSnapshotSequenceName = sqlSnapshotSequenceName;
+    }
+
+    public String getSqlSnapshotStateColumnType() {
+        return sqlSnapshotStateColumnType;
+    }
+
+    public void setSqlSnapshotStateColumnType(String sqlSnapshotStateColumnType) {
+        this.sqlSnapshotStateColumnType = sqlSnapshotStateColumnType;
     }
 }
