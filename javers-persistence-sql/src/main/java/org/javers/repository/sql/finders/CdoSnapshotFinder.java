@@ -82,11 +82,12 @@ public class CdoSnapshotFinder {
     }
 
     public List<CdoSnapshot> getStateHistory(GlobalId globalId, QueryParams queryParams, Session session) {
-        List<Long> globalIdPk = globalIdRepository.findGlobalIdPk(globalId, session);
+        List<Long> globalIdPks = globalIdRepository.findGlobalIdPk(globalId, session);
+        if (globalIdPks.isEmpty()) {
+            return Collections.emptyList();
+        }
 
-        return globalIdPk.stream()
-                .flatMap(idPk -> fetchCdoSnapshots(q -> q.addGlobalIdFilter(idPk), queryParams, session).stream())
-                .collect(toList());
+        return fetchCdoSnapshots(q -> q.addGlobalIdFilter(globalIdPks), queryParams, session);
     }
 
     private List<CdoSnapshot> fetchCdoSnapshots(Consumer<SnapshotQuery> additionalFilter,

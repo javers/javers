@@ -224,6 +224,21 @@ abstract class JaversSqlRepositoryE2ETest extends JaversRepositoryShadowE2ETest 
         intPropertyValues == 1..150
     }
 
+    def "findSnapshots() should respect limit even if a row in jv_global_id is duplicated"() {
+        given: "two snapshots, each with its own row in jv_global_id"
+        javers.commit("author", new SnapshotEntity(id: 1))
+        javers.commit("author", new SnapshotEntity(id: 2))
+
+        and: "both rows point to the same object"
+        execute("update ${schemaManager.globalIdTableNameWithSchema} set local_id = '1' where local_id = '2'")
+
+        when:
+        def snapshots = javers.findSnapshots(QueryBuilder.byInstanceId(1, SnapshotEntity).limit(1).build())
+
+        then:
+        snapshots.size() == 1
+    }
+
     def "should allow concurrent updates of different Objects"(){
         given:
         def cnt = new AtomicInteger()

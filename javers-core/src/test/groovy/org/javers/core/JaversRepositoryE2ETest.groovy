@@ -853,6 +853,72 @@ class JaversRepositoryE2ETest extends Specification {
         ]
     }
 
+    @Unroll
+    def "findChanges() should return the nextSnapshot when there are more snapshots than limit, query by #what"() {
+        given:
+        (1..5).each {
+            javers.commit("author", new SnapshotEntity(id: 1, valueObjectRef: new DummyAddress(city: "London$it")))
+        }
+
+        when:
+        def allSnapshots = javers.findSnapshots(query().build())
+        def changes = javers.findChanges(query().skip(1).limit(2).build())
+        def next = changes.getNextSnapshot().get()
+
+        then:
+        next.globalId == allSnapshots[3].globalId
+        next.version == allSnapshots[3].version
+        next.commitId == allSnapshots[3].commitId
+
+        where:
+        what << ["any domain object", "instance id", "class", "value object", "value object owner"]
+        query << [
+            { anyDomainObject() },
+            { byInstanceId(1, SnapshotEntity).withChildValueObjects() },
+            { byClass(SnapshotEntity).withChildValueObjects() },
+            { byValueObjectId(1, SnapshotEntity, "valueObjectRef") },
+            { byValueObject(SnapshotEntity, "valueObjectRef") }
+        ]
+    }
+
+    def "findChanges() should not return the nextSnapshot when there are no more snapshots"() {
+        given:
+        javers.commit("author", new SnapshotEntity(id: 1, intProperty: 1))
+        javers.commit("author", new SnapshotEntity(id: 1, intProperty: 2))
+
+        when:
+        def changes = javers.findChanges(byInstanceId(1, SnapshotEntity).limit(2).build())
+
+        then:
+        changes.getNextSnapshot().isEmpty()
+    }
+
+    def "findChanges() should not include changes from the nextSnapshot into the returned list of Changes"() {
+        given:
+        (1..4).each {
+            javers.commit("author", new SnapshotEntity(id: 1, intProperty: it))
+        }
+
+        when:
+        def changes = javers.findChanges(byInstanceId(1, SnapshotEntity).limit(2).build())
+
+        then:
+        changes.collect { it.right } == [4, 3]
+    }
+
+    def "findChanges() should accept the maximum limit"() {
+        given:
+        javers.commit("author", new SnapshotEntity(id: 1, intProperty: 1))
+        javers.commit("author", new SnapshotEntity(id: 1, intProperty: 2))
+
+        when:
+        // int overflow test: to find the nextSnapshot, JaVers asks for limit + 1 snapshots
+        def changes = javers.findChanges(byInstanceId(1, SnapshotEntity).limit(Integer.MAX_VALUE).build())
+
+        then:
+        changes.size() == 2 // NewObject and ValueChange
+    }
+
     def "should increment Entity snapshot version number"(){
       when:
       javers.commit("author", new SnapshotEntity(id: 1, intProperty: 1))

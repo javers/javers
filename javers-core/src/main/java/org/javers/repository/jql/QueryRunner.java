@@ -2,7 +2,7 @@ package org.javers.repository.jql;
 
 import org.javers.common.exception.JaversException;
 import org.javers.common.exception.JaversExceptionCode;
-import org.javers.core.diff.Change;
+import org.javers.core.Changes;
 import org.javers.core.metamodel.object.CdoSnapshot;
 import org.javers.shadow.Shadow;
 import org.slf4j.Logger;
@@ -41,7 +41,7 @@ public class QueryRunner {
         return snapshotQueryRunner.queryForSnapshots(query);
     }
 
-    public List<Change> queryForChanges(JqlQuery query) {
+    public Changes queryForChanges(JqlQuery query) {
         validateSnapshotQueryLimit(query, "findChanges()");
         return changesQueryRunner.queryForChanges(query);
     }
