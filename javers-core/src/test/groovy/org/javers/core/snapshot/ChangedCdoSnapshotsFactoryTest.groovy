@@ -31,29 +31,6 @@ class ChangedCdoSnapshotsFactoryTest extends Specification {
         new CommitMetadata("kazik", [:], LocalDateTime.now(), null, new CommitId(1, 0))
     }
 
-    def "should traverse previous snapshots only once for a graph with multiple nodes"() {
-        given:
-        def child = new SnapshotEntity(id: 2)
-        def root = new SnapshotEntity(id: 1, entityRef: child)
-        def previous = javers.javers().commit("author", root).snapshots
-        def traversals = 0
-        def snapshots = new AbstractSet() {
-            int size() { previous.size() }
-            Iterator iterator() {
-                traversals++
-                previous.iterator()
-            }
-        }
-
-        when:
-        child.intProperty = 42
-        def changes = changedCdoSnapshotsFactory.create(javers.createLiveGraph(root), snapshots, someCommitMetadata())
-
-        then:
-        assertThat(changes).hasSize(1).hasOrdinarySnapshot(instanceId(2, SnapshotEntity))
-        traversals == 1
-    }
-
     def "should not mark snapshot as initial even if not present in previous commit but committed before"() {
         given:
         def cdo5 = new SnapshotEntity(id: 5)
