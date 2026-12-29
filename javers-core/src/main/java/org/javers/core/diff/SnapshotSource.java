@@ -4,6 +4,7 @@ import org.javers.core.commit.CommitMetadata;
 import org.javers.core.metamodel.object.CdoSnapshot;
 
 import java.io.Serializable;
+import java.util.Optional;
 
 import static org.javers.common.validation.Validate.argumentIsNotNull;
 
@@ -15,16 +16,16 @@ import static org.javers.common.validation.Validate.argumentIsNotNull;
  */
 public final class SnapshotSource implements Serializable {
     private final CommitMetadata commitMetadata;
-    private final long version;
+    private final Long version; //optional, can't use Optional here, because it isn't Serializable
 
     public SnapshotSource(CdoSnapshot snapshot) {
         this(snapshot.getCommitMetadata(), snapshot.getVersion());
     }
 
     /**
-     * Only for the Change JSON deserializer, which has no snapshot
+     * @param version nullable, null when the commit created no snapshot of the affected object
      */
-    public SnapshotSource(CommitMetadata commitMetadata, long version) {
+    public SnapshotSource(CommitMetadata commitMetadata, Long version) {
         argumentIsNotNull(commitMetadata);
         this.commitMetadata = commitMetadata;
         this.version = version;
@@ -36,9 +37,10 @@ public final class SnapshotSource implements Serializable {
 
     /**
      * Version of the affected object's snapshot from the change's commit, the state after the change.
+     * Empty when the commit created no snapshot of this object.
      */
-    public long getVersion() {
-        return version;
+    public Optional<Long> getVersion() {
+        return Optional.ofNullable(version);
     }
 
     @Override

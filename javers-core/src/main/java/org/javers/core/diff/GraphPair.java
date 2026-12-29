@@ -1,5 +1,6 @@
 package org.javers.core.diff;
 
+import org.javers.core.commit.CommitMetadata;
 import org.javers.core.graph.ObjectGraph;
 import org.javers.core.graph.ObjectNode;
 import org.javers.core.metamodel.object.CdoSnapshot;
@@ -27,16 +28,17 @@ public class GraphPair {
     private final Collection<ObjectNode> onlyOnRight;
     private final Collection<NodePair> matching;
     private final Map<GlobalId, CdoSnapshot> newSnapshots;
+    private final CommitMetadata commitMetadata; //nullable
 
     GraphPair(ObjectGraph leftGraph, ObjectGraph rightGraph) {
-        this(leftGraph, rightGraph, Collections.emptyMap());
+        this(leftGraph, rightGraph, Collections.emptyMap(), null);
     }
 
     /**
-     * @param newSnapshots not null, the snapshots created by the commit, empty for {@code javers.compare()}.
-     *                     Objects not listed have no SnapshotSource
+     * @param newSnapshots not null, the snapshots created by the commit, empty for {@code javers.compare()}
+     * @param commitMetadata nullable, used for objects without a new snapshot
      */
-    public GraphPair(ObjectGraph leftGraph, ObjectGraph rightGraph, Map<GlobalId, CdoSnapshot> newSnapshots) {
+    public GraphPair(ObjectGraph leftGraph, ObjectGraph rightGraph, Map<GlobalId, CdoSnapshot> newSnapshots, CommitMetadata commitMetadata) {
         argumentIsNotNull(newSnapshots);
         this.leftGraph = leftGraph;
         this.rightGraph = rightGraph;
@@ -47,6 +49,7 @@ public class GraphPair {
         this.onlyOnRight = difference(rightGraph.nodes(), leftGraph.nodes(), hasher);
 
         this.newSnapshots = newSnapshots;
+        this.commitMetadata = commitMetadata;
         this.matching = NodeMatcher.match(leftGraph.nodes(), rightGraph.nodes(), id -> getSnapshotSource(id).orElse(null));
     }
 
@@ -60,6 +63,7 @@ public class GraphPair {
         this.onlyOnRight = rightGraph.nodes();
 
         this.newSnapshots = Collections.emptyMap();
+        this.commitMetadata = null;
 
         this.matching = Collections.emptyList();
     }
@@ -85,9 +89,14 @@ public class GraphPair {
     }
 
     /**
-     * Empty for {@code javers.compare()} and for objects without a new snapshot (unchanged)
+     * Empty for {@code javers.compare()}.
+     * In {@code javers.commit()}, objects without a new snapshot get only the commit metadata, without a version
      */
     public Optional<SnapshotSource> getSnapshotSource(GlobalId affectedId) {
-        return Optional.ofNullable(newSnapshots.get(affectedId)).map(SnapshotSource::new);
+        CdoSnapshot newSnapshot = newSnapshots.get(affectedId);
+        if (newSnapshot != null) {
+            return Optional.of(new SnapshotSource(newSnapshot));
+        }
+        return Optional.ofNullable(commitMetadata).map(it -> new SnapshotSource(it, null));
     }
 }

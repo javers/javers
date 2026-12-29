@@ -1,9 +1,14 @@
 package org.javers.core.cases
 
+import org.javers.core.Javers
 import org.javers.core.JaversBuilder
+import org.javers.core.diff.Change
+import org.javers.core.diff.changetype.PropertyChangeMetadata
 import org.javers.core.diff.changetype.ValueChange
+import org.javers.core.diff.custom.CustomPropertyComparator
 import org.javers.core.diff.custom.CustomValueComparator
 import org.javers.core.metamodel.annotation.Id
+import org.javers.core.metamodel.property.Property
 import org.javers.repository.jql.QueryBuilder
 import spock.lang.Specification
 
@@ -88,6 +93,71 @@ class ChangeWithoutSnapshotCase extends Specification {
         then:
         commit.snapshots.size() == 0
         commit.changes.size() == 0
+    }
+
+    def "should set commit metadata on a change when CustomPropertyComparator finds it, but its equals() doesn't"() {
+        given:
+        def javers = javersWithInconsistentPriceComparator()
+        javers.commit("author", new Offer(id: 1, price: new Price(cents: 100)))
+
+        when:
+        def commit = javers.commit("another author", new Offer(id: 1, price: new Price(cents: 101)), ["source": "import"])
+
+        then:
+        commit.snapshots.size() == 0
+        commit.changes.size() == 1
+
+        with(commit.changes[0]) {
+            it instanceof ValueChange
+            commitMetadata.get().id == commit.id
+            commitMetadata.get().author == "another author"
+            commitMetadata.get().properties == ["source": "import"]
+            snapshotVersionAfterChange == Optional.empty()
+        }
+    }
+
+    def "should keep commit metadata of a change without a snapshot in the Change JSON"() {
+        given:
+        def javers = javersWithInconsistentPriceComparator()
+        javers.commit("author", new Offer(id: 1, price: new Price(cents: 100)))
+        def commit = javers.commit("author", new Offer(id: 1, price: new Price(cents: 101)))
+
+        when:
+        def json = javers.jsonConverter.toJson(commit.changes[0])
+        Change read = javers.jsonConverter.fromJson(json, Change)
+
+        then:
+        read.commitMetadata.get().id == commit.id
+        read.snapshotVersionAfterChange == Optional.empty()
+    }
+
+    static Javers javersWithInconsistentPriceComparator() {
+        JaversBuilder.javers()
+                .registerCustomType(Price, new CustomPropertyComparator<Price, ValueChange>() {
+                    Optional<ValueChange> compare(Price left, Price right, PropertyChangeMetadata metadata, Property property) {
+                        left.cents == right.cents ? Optional.empty() : Optional.of(new ValueChange(metadata, left, right))
+                    }
+
+                    boolean equals(Price a, Price b) {
+                        Math.abs(a.cents - b.cents) < 5
+                    }
+
+                    String toString(Price value) {
+                        value.cents.toString()
+                    }
+                })
+                .withInitialChanges(false)
+                .build()
+    }
+
+    static class Price {
+        int cents
+    }
+
+    static class Offer {
+        @Id
+        int id
+        Price price
     }
 
     static class LabelOwner {

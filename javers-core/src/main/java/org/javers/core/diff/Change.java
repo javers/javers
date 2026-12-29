@@ -95,10 +95,12 @@ public abstract class Change implements Serializable {
     /**
      * Version of the affected object's snapshot from this change's commit, the state after the change.
      * <br/>
-     * Empty if change is calculated by {@link Javers#compare(Object, Object)}
+     * Empty if change is calculated by {@link Javers#compare(Object, Object)},
+     * or if the commit created no snapshot of the affected object
+     * (when a custom comparator's compare() finds a change, but its equals() doesn't)
      */
     public Optional<Long> getSnapshotVersionAfterChange() {
-        return Optional.ofNullable(snapshotSource).map(SnapshotSource::getVersion);
+        return Optional.ofNullable(snapshotSource).flatMap(SnapshotSource::getVersion);
     }
 
     /**

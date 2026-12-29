@@ -58,14 +58,14 @@ class ChangeTypeAdapter<T extends Change> extends JsonTypeAdapterTemplate<T> {
     }
 
     /**
-     * Null if there is no commitMetadata, version 0 if there is no version field
+     * Null if there is no commitMetadata, empty version if there is no version field
      */
     protected SnapshotSource deserializeSnapshotSource(JsonObject jsonObject, JsonDeserializationContext context) {
         CommitMetadata commitMetadata = deserializeCommitMetadata(jsonObject, context);
         if (commitMetadata == null) {
             return null;
         }
-        long version = jsonObject.has(SNAPSHOT_VERSION_AFTER_CHANGE) ? jsonObject.get(SNAPSHOT_VERSION_AFTER_CHANGE).getAsLong() : 0;
+        Long version = jsonObject.has(SNAPSHOT_VERSION_AFTER_CHANGE) ? jsonObject.get(SNAPSHOT_VERSION_AFTER_CHANGE).getAsLong() : null;
         return new SnapshotSource(commitMetadata, version);
     }
 
