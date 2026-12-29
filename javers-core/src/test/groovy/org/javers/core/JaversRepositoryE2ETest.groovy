@@ -947,6 +947,51 @@ class JaversRepositoryE2ETest extends Specification {
         changes.size() == 2 // NewObject and ValueChange
     }
 
+    @Unroll
+    def "findChanges() should not count created objects in skip and limit when querying for a changed property by #what"() {
+        given: "one object updated twice, and then many objects created"
+        (1..3).each {
+            javers.commit("author", new SnapshotEntity(id: 1, valueObjectRef: new DummyAddress(city: "London$it")))
+        }
+        (2..5).each {
+            javers.commit("author", new SnapshotEntity(id: it, valueObjectRef: new DummyAddress(city: "Paris")))
+        }
+
+        when:
+        def firstPage = javers.findChanges(query().withChangedProperty("city").limit(1).build())
+        def secondPage = javers.findChanges(query().withChangedProperty("city").skip(1).limit(1).build())
+
+        then:
+        firstPage.collect { it.right } == ["London3"]
+        firstPage.getNextSnapshot().get().getPropertyValue("city") == "London2"
+
+        secondPage.collect { it.right } == ["London2"]
+        secondPage.getNextSnapshot().isEmpty()
+
+        where:
+        what << ["any domain object", "instance id", "class", "value object", "value object owner"]
+        query << [
+            { anyDomainObject() },
+            { byInstanceId(1, SnapshotEntity).withChildValueObjects() },
+            { byClass(DummyAddress) },
+            { byValueObjectId(1, SnapshotEntity, "valueObjectRef") },
+            { byValueObject(SnapshotEntity, "valueObjectRef") }
+        ]
+    }
+
+    def "findChanges() should respect a given snapshot type when querying for a changed property"() {
+        given:
+        javers.commit("author", new SnapshotEntity(id: 1, intProperty: 1))
+        javers.commit("author", new SnapshotEntity(id: 1, intProperty: 2))
+
+        when:
+        def changes = javers.findChanges(byInstanceId(1, SnapshotEntity)
+                .withChangedProperty("intProperty").withSnapshotType(INITIAL).build())
+
+        then:
+        changes.isEmpty()
+    }
+
     def "should increment Entity snapshot version number"(){
       when:
       javers.commit("author", new SnapshotEntity(id: 1, intProperty: 1))

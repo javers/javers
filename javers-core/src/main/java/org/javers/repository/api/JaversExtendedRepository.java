@@ -11,6 +11,7 @@ import org.javers.core.json.JsonConverter;
 import org.javers.core.metamodel.object.CdoSnapshot;
 import org.javers.core.metamodel.object.GlobalId;
 import org.javers.core.metamodel.object.InstanceId;
+import org.javers.core.metamodel.object.SnapshotType;
 import org.javers.core.metamodel.type.EntityType;
 import org.javers.core.metamodel.type.ManagedType;
 import org.javers.core.snapshot.SnapshotDiffer;
@@ -41,25 +42,25 @@ public class JaversExtendedRepository implements JaversRepository {
         argumentsAreNotNull(globalId, queryParams);
 
         // not this.getStateHistory(), it can add the master Entity snapshot, which doesn't match the query
-        return changes(delegate.getStateHistory(globalId, limitPlusOne(queryParams)), queryParams);
+        return changes(delegate.getStateHistory(globalId, snapshotsQuery(queryParams)), queryParams);
     }
 
     public Changes getChangeHistory(Set<ManagedType> givenClasses, QueryParams queryParams) {
         argumentsAreNotNull(givenClasses, queryParams);
 
-        return changes(getStateHistory(givenClasses, limitPlusOne(queryParams)), queryParams);
+        return changes(getStateHistory(givenClasses, snapshotsQuery(queryParams)), queryParams);
     }
 
     public Changes getValueObjectChangeHistory(EntityType ownerEntity, String path, QueryParams queryParams) {
         argumentsAreNotNull(ownerEntity, path, queryParams);
 
-        return changes(getValueObjectStateHistory(ownerEntity, path, limitPlusOne(queryParams)), queryParams);
+        return changes(getValueObjectStateHistory(ownerEntity, path, snapshotsQuery(queryParams)), queryParams);
     }
 
     public Changes getChanges(QueryParams queryParams) {
         argumentsAreNotNull(queryParams);
 
-        return changes(getSnapshots(limitPlusOne(queryParams)), queryParams);
+        return changes(getSnapshots(snapshotsQuery(queryParams)), queryParams);
     }
 
     @Override
@@ -166,6 +167,25 @@ public class JaversExtendedRepository implements JaversRepository {
         delegate.ensureSchema();
     }
 
+    private QueryParams snapshotsQuery(QueryParams queryParams) {
+        return limitPlusOne(initialSnapshotsGiveNoChanges(queryParams) ? onlyUpdates(queryParams) : queryParams);
+    }
+
+    /**
+     * An initial snapshot has all its properties marked as changed, so it matches a query by changed property.
+     * When Initial Changes are disabled, it gives no property changes and only takes a place in the limit.
+     */
+    private boolean initialSnapshotsGiveNoChanges(QueryParams queryParams) {
+        return !javersCoreConfiguration.isInitialChanges() && !queryParams.changedProperties().isEmpty();
+    }
+
+    private QueryParams onlyUpdates(QueryParams queryParams) {
+        if (queryParams.snapshotType().isPresent()) {
+            return queryParams;
+        }
+        return QueryParamsBuilder.copy(queryParams).withSnapshotType(SnapshotType.UPDATE).build();
+    }
+
     /**
      * One more snapshot than the user asked for, to know if there is something more to load,
      * see {@link Changes#getNextSnapshot()}
@@ -179,7 +199,7 @@ public class JaversExtendedRepository implements JaversRepository {
     }
 
     /**
-     * @param snapshots loaded with {@link #limitPlusOne(QueryParams)}, the one over the limit is the next snapshot
+     * @param snapshots loaded with {@link #snapshotsQuery(QueryParams)}, the one over the limit is the next snapshot
      */
     private Changes changes(List<CdoSnapshot> snapshots, QueryParams queryParams) {
         int limit = queryParams.limit();
