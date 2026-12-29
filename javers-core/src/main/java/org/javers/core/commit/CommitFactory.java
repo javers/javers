@@ -148,7 +148,7 @@ public class CommitFactory {
             changedCdoSnapshotsFactory.create(currentGraph, latestSnapshotGraph.cdos(), commitMetadata);
         Map<GlobalId, CdoSnapshot> newSnapshots = changedCdoSnapshots.stream()
                 .collect(Collectors.toMap(CdoSnapshot::getGlobalId, s -> s, (one, other) -> one)); // the same object can be listed twice, as separate instances
-        Diff diff = diffFactory.create(latestSnapshotGraph, currentGraph, newSnapshots);
+        Diff diff = diffFactory.create(latestSnapshotGraph, currentGraph, newSnapshots, commitMetadata);
         return new Commit(commitMetadata, changedCdoSnapshots, diff);
     }
 

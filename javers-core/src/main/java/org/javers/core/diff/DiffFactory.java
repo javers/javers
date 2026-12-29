@@ -5,6 +5,7 @@ import org.javers.common.exception.JaversExceptionCode;
 import org.javers.common.validation.Validate;
 import org.javers.core.Javers;
 import org.javers.core.CoreConfiguration;
+import org.javers.core.commit.CommitMetadata;
 import org.javers.core.diff.appenders.NodeChangeAppender;
 import org.javers.core.diff.appenders.PropertyChangeAppender;
 import org.javers.core.diff.changetype.ObjectRemoved;
@@ -67,9 +68,17 @@ public class DiffFactory {
      *                     Objects not listed have no SnapshotSource
      */
     public Diff create(ObjectGraph leftGraph, ObjectGraph rightGraph, Map<GlobalId, CdoSnapshot> newSnapshots) {
+        return create(leftGraph, rightGraph, newSnapshots, null);
+    }
+
+    /**
+     * @param newSnapshots not null, the snapshots created by the commit
+     * @param commitMetadata nullable, set on changes of objects not listed in newSnapshots
+     */
+    public Diff create(ObjectGraph leftGraph, ObjectGraph rightGraph, Map<GlobalId, CdoSnapshot> newSnapshots, CommitMetadata commitMetadata) {
         Validate.argumentsAreNotNull(leftGraph, rightGraph, newSnapshots);
 
-        GraphPair graphPair = new GraphPair(leftGraph, rightGraph, newSnapshots);
+        GraphPair graphPair = new GraphPair(leftGraph, rightGraph, newSnapshots, commitMetadata);
         return createAndAppendChanges(graphPair);
     }
 
