@@ -33,6 +33,7 @@ import static org.javers.repository.jql.JqlQuery.JQL_LOGGER_NAME;
  */
 class ShadowQueryRunner {
     private static final Logger logger = LoggerFactory.getLogger(JQL_LOGGER_NAME);
+    private static final int HISTORICALS_LIMIT = 15;
 
     private final SnapshotQueryRunner snapshotQueryRunner;
     private final JaversExtendedRepository repository;
@@ -104,6 +105,7 @@ class ShadowQueryRunner {
         private int filledGapsCount;
         private final List<CdoSnapshot> filledGapsSnapshots = new ArrayList<>();
         private final ShadowStats queryStats;
+        private final SkippedSnapshots skippedSnapshots;
 
         CommitTable(List<CdoSnapshot> coreSnapshots, int maxGapsToFill, JqlQuery query, ShadowStats queryStats) {
             this.maxGapsToFill = maxGapsToFill;
@@ -111,6 +113,12 @@ class ShadowQueryRunner {
             this.commitsMap = new TreeMap<>(javersCoreConfiguration.getCommitIdGenerator().getComparator());
             appendSnapshots(coreSnapshots);
             this.queryStats = queryStats;
+            this.skippedSnapshots = new SkippedSnapshots(
+                    repository,
+                    this::getSnapshotsOfQueriedObjects,
+                    (globalId, timepoint) -> getHistoricals(globalId, new SnapshotReference(timepoint, globalId), false, HISTORICALS_LIMIT),
+                    javersCoreConfiguration.getCommitIdGenerator().getComparator(),
+                    queryStats);
         }
 
         List<ShadowRoot> rootsForQuery(JqlQuery query) {
@@ -122,7 +130,7 @@ class ShadowQueryRunner {
             return orderedCommits.stream()
                     .flatMap(e -> e.getAllStream()
                             .filter(s -> query.matches(s.getGlobalId()))
-                            .map(s -> new ShadowRoot(e.commitMetadata, s)))
+                            .map(s -> new ShadowRoot(e.commitMetadata, upToDate(s, e.commitMetadata))))
                     .collect(Collectors.toList());
         }
 
@@ -149,14 +157,26 @@ class ShadowQueryRunner {
 
             CdoSnapshot latest = findLatestToInCommitTable(reference);
             if (latest == null) {
-                appendSnapshots(fillGapFromRepository(reference, 15));
+                appendSnapshots(fillGapFromRepository(reference, HISTORICALS_LIMIT));
             }
 
             latest = findLatestToInCommitTable(reference);
             if (latest == null){
                 queryStats.logMaxGapsToFillExceededInfo(targetId);
+                return null;
             }
-            return latest;
+            return upToDate(latest, rootContext);
+        }
+
+        private CdoSnapshot upToDate(CdoSnapshot snapshot, CommitMetadata timepoint) {
+            return query.canSkipSnapshots() ? skippedSnapshots.upToDate(snapshot, timepoint) : snapshot;
+        }
+
+        private List<CdoSnapshot> getSnapshotsOfQueriedObjects() {
+            return commitsMap.values().stream()
+                    .flatMap(CommitEntry::getAllStream)
+                    .filter(s -> query.matches(s.getGlobalId()) || query.matches(s.getGlobalId().masterObjectId()))
+                    .collect(toList());
         }
 
         List<CdoSnapshot> getFilledGapsSnapshots() {
@@ -421,6 +441,13 @@ class ShadowQueryRunner {
             dbQueriesCount++;
             allSnapshotsCount += snapshots.size();
             commitDeepSnapshotsCount+=snapshots.size();
+        }
+
+        void logSkippedSnapshotsQuery(List<CdoSnapshot> snapshots) {
+            validateChange();
+            logger.debug("query for snapshots skipped by filters: {} snapshot(s) loaded", snapshots.size());
+            dbQueriesCount++;
+            allSnapshotsCount += snapshots.size();
         }
 
         void stop() {
