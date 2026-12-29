@@ -934,6 +934,22 @@ class JaversRepositoryE2ETest extends Specification {
         changes.collect { it.propertyName } == ["intProperty"]
     }
 
+    def "should match the whole property name when querying by changed property"() {
+        given:
+        javers.commit("author", new SnapshotEntity(id: 1))
+        javers.commit("author", new SnapshotEntity(id: 1, shallowPhone: new ShallowPhone(1)))
+        javers.commit("author", new SnapshotEntity(id: 1, shallowPhone: new ShallowPhone(1), shallowPhones: [new ShallowPhone(2)])) //noise
+
+        when:
+        def query = byInstanceId(1, SnapshotEntity).withChangedProperty("shallowPhone").limit(1).build()
+        def snapshots = javers.findSnapshots(query)
+        def changes = javers.findChanges(query)
+
+        then:
+        snapshots.collect { it.changed } == [["shallowPhone"]]
+        changes.collect { it.propertyName } == ["shallowPhone"]
+    }
+
     def "findChanges() should accept the maximum limit"() {
         given:
         javers.commit("author", new SnapshotEntity(id: 1, intProperty: 1))

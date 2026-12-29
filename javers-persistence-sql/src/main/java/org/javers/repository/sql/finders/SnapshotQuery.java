@@ -73,7 +73,7 @@ class SnapshotQuery {
                             .collect(Collectors.joining(" OR ")) +
                     ")",
                     queryParams.changedProperties().stream()
-                            .map(it -> stringParam("%" + it + "%"))
+                            .map(it -> stringParam("%\"" + it + "\"%"))
                             .toArray(Parameter[]::new));
         }
 
