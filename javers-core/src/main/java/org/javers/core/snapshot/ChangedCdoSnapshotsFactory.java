@@ -8,6 +8,7 @@ import org.javers.core.metamodel.object.GlobalId;
 import org.javers.core.metamodel.type.JaversProperty;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -34,12 +35,16 @@ public class ChangedCdoSnapshotsFactory {
     public List<CdoSnapshot> create(LiveGraph liveGraph, Set<CdoSnapshot> latestSnapshots, CommitMetadata commitMetadata) {
         Validate.argumentsAreNotNull(liveGraph, commitMetadata, latestSnapshots);
 
+        // indexed once, a linear search for every node is quadratic in the graph size
+        Map<GlobalId, CdoSnapshot> previousSnapshots = latestSnapshots.stream()
+                .collect(Collectors.toMap(CdoSnapshot::getGlobalId, Function.identity(), (first, second) -> first));
+
         List<CdoSnapshot> result = new ArrayList<>();
         for (ObjectNode node : liveGraph.nodes()) {
             LiveNode liveNode = (LiveNode) node;
             Cdo currentCdo = node.getCdo();
 
-            Optional<CdoSnapshot> previousSnapshot = latestSnapshots.stream().filter(currentCdo::equals).findFirst();
+            Optional<CdoSnapshot> previousSnapshot = Optional.ofNullable(previousSnapshots.get(currentCdo.getGlobalId()));
             CdoSnapshot currentSnapshot = createSnapshot(commitMetadata, liveNode, previousSnapshot);
             if (isCdoChanged(previousSnapshot, currentSnapshot)) {
                 result.add(currentSnapshot);
