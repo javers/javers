@@ -49,6 +49,22 @@ class NewObjectChangesE2ETest extends Specification {
         }
     }
 
+    def "should generate initial ValueChange in findChanges() when querying for a changed property"() {
+        given:
+        def javers = JaversBuilder.javers().build()
+        javers.commit("me", new Employee(id: "1", name: "mine"))
+
+        when:
+        def changes = javers.findChanges(QueryBuilder.byInstanceId("1", Employee).withChangedProperty("name").build())
+
+        then:
+        changes.size() == 1
+        with(changes.getChangesByType(InitialValueChange)[0]) {
+            assert it.left == null
+            assert it.right == "mine"
+        }
+    }
+
     def "should not generate initial ValueChanges in findChanges() when disabled"() {
 
         given:
