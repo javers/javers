@@ -25,9 +25,9 @@ jobs:
         on:
           tags: true
           branch: master
-    # runs only after a merge to master, not on pull requests, other branches and release tags
+    # runs only after a merge to master or release_*, not on pull requests, other branches and release tags
     - name: Oracle and SQL Server tests
-      if: type = push AND branch = master AND tag IS blank
+      if: type = push AND branch =~ ^(master|release_.*)$ AND tag IS blank
       services:
         - docker
       install: skip

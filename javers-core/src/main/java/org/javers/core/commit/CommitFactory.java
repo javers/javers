@@ -27,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import static org.javers.common.validation.Validate.argumentsAreNotNull;
 
@@ -65,7 +66,7 @@ public class CommitFactory {
             return new Commit(commitMetadata, Collections.emptyList(), DiffBuilder.empty());
         }
         CdoSnapshot terminalSnapshot = snapshotFactory.createTerminal(removedId, previousSnapshot.orElse(null), commitMetadata);
-        Diff diff = diffFactory.singleTerminal(removedId, commitMetadata);
+        Diff diff = diffFactory.singleTerminal(terminalSnapshot);
         return new Commit(commitMetadata, Lists.asList(terminalSnapshot), diff);
     }
 
@@ -103,8 +104,9 @@ public class CommitFactory {
         List<CdoSnapshot> terminalSnapshots = new ArrayList<>();
         Diff diff = DiffBuilder.empty();
         if (!latestRootSnapshot.isTerminal()) {
-            terminalSnapshots.add(snapshotFactory.createTerminal(removedId, latestRootSnapshot, commitMetadata));
-            diff = diffFactory.singleTerminal(removedId, commitMetadata);
+            CdoSnapshot terminalRootSnapshot = snapshotFactory.createTerminal(removedId, latestRootSnapshot, commitMetadata);
+            terminalSnapshots.add(terminalRootSnapshot);
+            diff = diffFactory.singleTerminal(terminalRootSnapshot);
         }
         for (CdoSnapshot latestSnapshot : latestSnapshots.values()) {
             if (isChildValueObject(latestSnapshot.getGlobalId(), removedId) && !latestSnapshot.isTerminal()) {
@@ -144,7 +146,9 @@ public class CommitFactory {
         ObjectGraph<CdoSnapshot> latestSnapshotGraph = snapshotGraphFactory.loadLatestAndCreateGraph(currentGraph.globalIds());
         List<CdoSnapshot> changedCdoSnapshots =
             changedCdoSnapshotsFactory.create(currentGraph, latestSnapshotGraph.cdos(), commitMetadata);
-        Diff diff = diffFactory.create(latestSnapshotGraph, currentGraph, Optional.of(commitMetadata));
+        Map<GlobalId, CdoSnapshot> newSnapshots = changedCdoSnapshots.stream()
+                .collect(Collectors.toMap(CdoSnapshot::getGlobalId, s -> s, (one, other) -> one)); // the same object can be listed twice, as separate instances
+        Diff diff = diffFactory.create(latestSnapshotGraph, currentGraph, newSnapshots);
         return new Commit(commitMetadata, changedCdoSnapshots, diff);
     }
 

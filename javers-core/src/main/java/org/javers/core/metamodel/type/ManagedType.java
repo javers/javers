@@ -27,8 +27,6 @@ public abstract class ManagedType extends ClassType {
         this.managedClass = managedClass;
     }
 
-    abstract ManagedType spawn(ManagedClass managedClass, Optional<String> typeName);
-
     @Override
     protected Type getRawDehydratedType() {
         return GlobalId.class;
@@ -37,6 +35,17 @@ public abstract class ManagedType extends ClassType {
     @Override
     protected PrettyPrintBuilder prettyPrintBuilder() {
         return super.prettyPrintBuilder().addMultiField("managedProperties", managedClass.getManagedProperties());
+    }
+
+    /**
+     * Value of {@link org.javers.core.metamodel.annotation.TypeName} as is,
+     * otherwise the simple name of the class.
+     */
+    public String getShortName() {
+        if (!getName().equals(getBaseJavaClass().getName())) {
+            return getName();
+        }
+        return getBaseJavaClass().getSimpleName();
     }
 
     /**

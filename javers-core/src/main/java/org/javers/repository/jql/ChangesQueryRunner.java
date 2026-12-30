@@ -2,10 +2,8 @@ package org.javers.repository.jql;
 
 import org.javers.common.exception.JaversException;
 import org.javers.common.exception.JaversExceptionCode;
-import org.javers.core.diff.Change;
+import org.javers.core.Changes;
 import org.javers.repository.api.JaversExtendedRepository;
-
-import java.util.List;
 
 import static java.util.Spliterator.IMMUTABLE;
 import static java.util.Spliterator.ORDERED;
@@ -19,7 +17,7 @@ class ChangesQueryRunner {
         this.repository = repository;
     }
 
-    List<Change> queryForChanges(JqlQuery query) {
+    Changes queryForChanges(JqlQuery query) {
         queryCompiler.compile(query);
 
         if (query.isAnyDomainObjectQuery()) {

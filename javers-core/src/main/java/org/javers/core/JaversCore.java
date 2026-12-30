@@ -231,7 +231,7 @@ class JaversCore implements Javers {
     @Override
     public Changes findChanges(JqlQuery query){
         Validate.argumentIsNotNull(query);
-        return new Changes(queryRunner.queryForChanges(query), configuration.getPrettyValuePrinter());
+        return queryRunner.queryForChanges(query);
     }
 
     @Override

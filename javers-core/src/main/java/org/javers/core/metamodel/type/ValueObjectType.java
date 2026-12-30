@@ -47,9 +47,8 @@ public class ValueObjectType extends ManagedType{
         this.defaultType = isDefault;
     }
 
-    @Override
-    ValueObjectType spawn(ManagedClass managedClass, Optional<String> typeName) {
-        return new ValueObjectType(managedClass, typeName, defaultType);
+    boolean isDefaultType() {
+        return defaultType;
     }
 
     @Override

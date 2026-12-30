@@ -1,12 +1,11 @@
 package org.javers.core.diff.changetype;
 
+import org.javers.core.diff.SnapshotSource;
 import org.javers.common.string.PrettyValuePrinter;
 import org.javers.common.validation.Validate;
-import org.javers.core.commit.CommitMetadata;
 import org.javers.core.diff.Change;
 import org.javers.core.metamodel.object.GlobalId;
 
-import java.util.Optional;
 
 /**
  * Object removed from a graph
@@ -15,12 +14,13 @@ import java.util.Optional;
  */
 public final class ObjectRemoved extends Change {
 
-    ObjectRemoved(GlobalId removed, Optional<Object> removedCdo) {
-        this(removed, removedCdo, Optional.empty());
-    }
-
-    public ObjectRemoved(GlobalId removed, Optional<Object> removedCdo, Optional<CommitMetadata> commitMetadata) {
-        super(removed, removedCdo, commitMetadata);
+    /**
+     * @param removed not null
+     * @param removedCdo nullable, present for {@code javers.compare()} and {@code javers.commit()}
+     * @param snapshotSource nullable, present for {@code javers.commit()} and {@code javers.findChanges()}
+     */
+    public ObjectRemoved(GlobalId removed, Object removedCdo, SnapshotSource snapshotSource) {
+        super(removed, removedCdo, snapshotSource);
     }
 
     @Override

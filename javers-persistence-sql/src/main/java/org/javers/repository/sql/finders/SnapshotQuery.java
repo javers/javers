@@ -18,6 +18,7 @@ import java.sql.Clob;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import static org.javers.repository.sql.schema.FixedSchemaFactory.*;
 import static org.javers.repository.sql.session.Parameter.*;
 
@@ -135,16 +136,21 @@ class SnapshotQuery {
         selectBuilder.and(SNAPSHOT_PK, snapshotPk);
     }
 
-    void addGlobalIdFilter(long globalIdPk) {
+    /**
+     * @param globalIdPks usually one, more if a row in jv_global_id is duplicated
+     */
+    void addGlobalIdFilter(List<Long> globalIdPks) {
+        String inPks = " IN (" + String.join(",", Collections.nCopies(globalIdPks.size(), "?")) + ")";
+        Parameter[] pks = globalIdPks.stream().map(pk -> longParam(pk)).toArray(Parameter[]::new);
+
         if (!queryParams.isAggregate()) {
-            selectBuilder.and("g." + GLOBAL_ID_PK, globalIdPk);
+            selectBuilder.and("g." + GLOBAL_ID_PK + inPks, pks);
         }
         else {
-            selectBuilder.and("( g." + GLOBAL_ID_PK + " = ? OR g." + GLOBAL_ID_OWNER_ID_FK + " = ? )",
-                    longParam(globalIdPk), longParam(globalIdPk));
+            selectBuilder.and("( g." + GLOBAL_ID_PK + inPks + " OR g." + GLOBAL_ID_OWNER_ID_FK + inPks + " )",
+                    Stream.concat(Stream.of(pks), Stream.of(pks)).toArray(Parameter[]::new));
         }
     }
-
 
     void addSnapshotIdentifiersFilter(List<SnapshotDbIdentifier> snapshotDbIdentifiers) {
 
@@ -172,11 +178,7 @@ class SnapshotQuery {
         else {
             selectBuilder.and(
                 "(  " + basePredicate +
-                    "  OR g.owner_id_fk in ( "+
-                    "     select g1." + GLOBAL_ID_PK + " from " + snapshotTableName() + " s1 "+
-                    "     INNER JOIN " + globalIdTableName() + " g1 ON g1." + GLOBAL_ID_PK + "= s1."+ SNAPSHOT_GLOBAL_ID_FK +
-                    "     and  s1." + basePredicate + ")"+
-                ")");
+                    "  OR o." + GLOBAL_ID_TYPE_NAME + " in (" + ToStringBuilder.join(managedTypeNames) + "))");
         }
     }
 
@@ -236,14 +238,6 @@ class SnapshotQuery {
             }
             return resultSet.getString(SNAPSHOT_STATE);
         }
-    }
-
-    private String snapshotTableName() {
-        return tableNameProvider.getSnapshotTableNameWithSchema();
-    }
-
-    private String globalIdTableName() {
-        return tableNameProvider.getGlobalIdTableNameWithSchema();
     }
 
     private String commitPropertyTableName() {

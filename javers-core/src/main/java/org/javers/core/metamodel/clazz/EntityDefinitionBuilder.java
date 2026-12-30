@@ -26,6 +26,7 @@ import static java.util.Collections.*;
  */
 public class EntityDefinitionBuilder extends ClientsClassDefinitionBuilder<EntityDefinitionBuilder>{
     private List<String> idPropertyNames = new ArrayList<>();
+    private List<String> displayNamePropertyNames = new ArrayList<>();
     private boolean shallowReference;
 
     EntityDefinitionBuilder(Class<?> entity) {
@@ -55,6 +56,30 @@ public class EntityDefinitionBuilder extends ClientsClassDefinitionBuilder<Entit
         return this;
     }
 
+    /**
+     * Properties which make up the display name, in the order their values are joined.
+     * Overrides {@code @DisplayName} annotations and the default heuristic.
+     * Which properties fit, see {@link org.javers.core.metamodel.annotation.DisplayName}.
+     * <br/><br/>
+     *
+     * Applies only to this class, not to its subclasses.
+     * A subclass inferred from this Entity (not registered by itself)
+     * inherits the Id mapping, but works out its own display name properties:
+     * its {@code @DisplayName} annotations (also inherited from this class),
+     * otherwise the default heuristic.
+     * To set display name properties of a subclass explicitly, register it with its own EntityDefinition.
+     */
+    public EntityDefinitionBuilder withDisplayNamePropertyNames(String... displayNamePropertyNames) {
+        Validate.argumentIsNotNull(displayNamePropertyNames);
+        for (String displayNamePropertyName : displayNamePropertyNames) {
+            Validate.argumentIsNotNull(displayNamePropertyName);
+            if (!this.displayNamePropertyNames.contains(displayNamePropertyName)) {
+                this.displayNamePropertyNames.add(displayNamePropertyName);
+            }
+        }
+        return this;
+    }
+
     public EntityDefinitionBuilder withShallowReference(){
         this.shallowReference = true;
         return this;
@@ -67,6 +92,10 @@ public class EntityDefinitionBuilder extends ClientsClassDefinitionBuilder<Entit
 
     List<String> getIdPropertyNames() {
         return idPropertyNames;
+    }
+
+    List<String> getDisplayNamePropertyNames() {
+        return displayNamePropertyNames;
     }
 
     boolean isShallowReference() {

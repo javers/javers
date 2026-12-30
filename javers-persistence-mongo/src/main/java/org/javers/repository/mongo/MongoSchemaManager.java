@@ -1,6 +1,7 @@
 package org.javers.repository.mongo;
 
 import com.mongodb.BasicDBObject;
+import com.mongodb.MongoCommandException;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.IndexOptions;
@@ -19,6 +20,9 @@ import static org.javers.repository.mongo.MongoDialect.MONGO_DB;
  */
 public class MongoSchemaManager {
     static final int ASC = 1;
+    static final int DESC = -1;
+    private static final int INDEX_OPTIONS_CONFLICT = 85;
+    private static final int INDEX_KEY_SPECS_CONFLICT = 86;
     static final String COMMIT_ID = "commitMetadata.id";
     static final String COMMIT_DATE = "commitMetadata.commitDate";
     static final String COMMIT_DATE_INSTANT = "commitMetadata.commitDateInstant";
@@ -57,6 +61,7 @@ public class MongoSchemaManager {
         snapshots.createIndex(new BasicDBObject(GLOBAL_ID_OWNER_ID_ENTITY, ASC));
         snapshots.createIndex(new BasicDBObject(CHANGED_PROPERTIES, ASC));
         snapshots.createIndex(new BasicDBObject(GLOBAL_ID_OWNER_ID_CDO_ID, ASC));
+        createCommitDateIndex(snapshots);
 
         if (dialect == MONGO_DB) {
             snapshots.createIndex(new BasicDBObject(COMMIT_PROPERTIES + ".key", ASC).append(COMMIT_PROPERTIES + ".value", ASC),
@@ -89,6 +94,24 @@ public class MongoSchemaManager {
 
                 Document ret = mongo.runCommand(update);
                 logger.info("result: \n "+ ret.toJson());
+            }
+        }
+    }
+
+    private void createCommitDateIndex(MongoCollection<Document> snapshots) {
+        try {
+            snapshots.createIndex(new BasicDBObject(COMMIT_DATE_INSTANT, DESC).append(OBJECT_ID, DESC));
+        } catch (MongoCommandException e) {
+            if (e.getErrorCode() == INDEX_OPTIONS_CONFLICT) {
+                logger.info("index on {commitMetadata.commitDateInstant: -1, _id: -1} already exists under another name, skipping creation");
+            }
+            else if (e.getErrorCode() == INDEX_KEY_SPECS_CONFLICT) {
+                logger.warn("index on {commitMetadata.commitDateInstant: -1, _id: -1} was not created, " +
+                        "because another index with the same name but different options already exists. " +
+                        "Snapshot queries can be slow on a big history. MongoDB says: {}", e.getErrorMessage());
+            }
+            else {
+                throw e;
             }
         }
     }
