@@ -49,7 +49,9 @@ class ShadowQueryRunner {
     ShadowQueryResult queryForShadows(JqlQuery query, List<CdoSnapshot> gapsFilledInPreviousQuery) {
         ShadowStats queryStats = new ShadowStats();
 
-        List<CdoSnapshot> coreSnapshots = queryForCoreSnapshots(query, queryStats);
+        SnapshotsFrame frame = new SnapshotsFrame(snapshotQueryRunner.queryForSnapshots(query), query.getQueryParams().limit() - 1);
+        List<CdoSnapshot> coreSnapshots = Lists.negativeFilter(frame.snapshots, CdoSnapshot::isTerminalVO);
+        queryStats.logShallowQuery(coreSnapshots);
 
         CommitTable commitTable = new CommitTable(
                 coreSnapshots,
@@ -57,29 +59,45 @@ class ShadowQueryRunner {
                 query,
                 queryStats);
 
-        commitTable.appendSnapshots(gapsFilledInPreviousQuery);
-
         if (query.getShadowScope().isCommitDeep()) {
             commitTable.loadFullCommits();
         }
 
-        List<Shadow> shadows = commitTable.rootsForQuery(query).stream()
+        boolean isFirstFrame = query.getQueryParams().skip() == 0;
+        List<ShadowRoot> roots = commitTable.rootsForQuery(query, isFirstFrame && !frame.hasNext);
+        commitTable.appendSnapshots(gapsFilledInPreviousQuery);
+
+        List<Shadow> shadows = roots.stream()
                 .map(r -> shadowFactory.createShadow(r.root, r.context, (cm, targetId) -> commitTable.referenceResolver(cm, targetId)))
                 .collect(toList());
 
         queryStats.stop();
-        ShadowQueryResult result = new ShadowQueryResult(shadows, commitTable.getFilledGapsSnapshots(), queryStats);
+        ShadowQueryResult result = new ShadowQueryResult(shadows, commitTable.getFilledGapsSnapshots(), queryStats, frame.hasNext, frame.snapshots.size());
         return result;
     }
 
-    private List<CdoSnapshot> queryForCoreSnapshots(JqlQuery query, ShadowStats queryStats) {
-        List<CdoSnapshot> snapshots = snapshotQueryRunner.queryForSnapshots(query)
-                .stream()
-                .filter(s -> !s.isTerminalVO())
-                .collect(toList());
-        queryStats.logShallowQuery(snapshots);
+    /**
+     * Snapshots of whole commits, a commit is never split between two frames.
+     */
+    private static class SnapshotsFrame {
+        final List<CdoSnapshot> snapshots;
+        final boolean hasNext;
 
-        return snapshots;
+        /**
+         * @param loaded one snapshot more than the limit, if there is a next frame
+         */
+        SnapshotsFrame(List<CdoSnapshot> loaded, int limit) {
+            this.hasNext = loaded.size() > limit;
+            this.snapshots = hasNext ? withoutCommit(loaded.get(limit).getCommitId(), loaded.subList(0, limit)) : loaded;
+        }
+
+        private static List<CdoSnapshot> withoutCommit(CommitId nextFrameCommit, List<CdoSnapshot> snapshots) {
+            int end = snapshots.size();
+            while (end > 0 && snapshots.get(end - 1).getCommitId().equals(nextFrameCommit)) {
+                end--;
+            }
+            return snapshots.subList(0, end);
+        }
     }
 
     private static class ShadowRoot {
@@ -113,8 +131,8 @@ class ShadowQueryRunner {
             this.queryStats = queryStats;
         }
 
-        List<ShadowRoot> rootsForQuery(JqlQuery query) {
-            fillMissingParents();
+        List<ShadowRoot> rootsForQuery(JqlQuery query, boolean allSnapshotsLoaded) {
+            fillMissingParents(allSnapshotsLoaded);
 
             final List<CommitEntry> orderedCommits = new ArrayList<>();
             commitsMap.values().forEach(it -> orderedCommits.add(0,it));
@@ -210,10 +228,16 @@ class ShadowQueryRunner {
             return repository.getHistoricals(globalId, timePoint.timepoint().getCommitDate(), withChildValueObjects, limit);
         }
 
-        void fillMissingParents() {
+        void fillMissingParents(boolean allSnapshotsLoaded) {
             Map<GlobalId, CdoSnapshot> movingLatest = new HashMap<>();
 
             commitsMap.values().forEach(commitEntry -> {
+                if (!allSnapshotsLoaded) {
+                    commitEntry.getMissingParents().stream()
+                            .filter(id -> query.isAggregate() && query.matches(id) && !movingLatest.containsKey(id))
+                            .forEach(id -> loadOwner(id, commitEntry.commitMetadata).ifPresent(it -> movingLatest.put(id, it)));
+                }
+
                 commitEntry.getMissingParents().stream()
                         .filter(movingLatest::containsKey)
                         .forEach(voId -> {
@@ -223,6 +247,13 @@ class ShadowQueryRunner {
                 //update movingLatest
                 commitEntry.getAllStream().forEach(e -> movingLatest.put(e.getGlobalId(), e));
             });
+        }
+
+        /** the last snapshot of an Entity can be older than its ValueObjects in this frame */
+        private Optional<CdoSnapshot> loadOwner(GlobalId ownerId, CommitMetadata timepoint) {
+            List<CdoSnapshot> owner = getHistoricals(ownerId, new SnapshotReference(timepoint, ownerId), false, 1);
+            queryStats.logQueryInChildValueObjectScope(ownerId, timepoint.getId(), owner.size());
+            return owner.stream().findFirst();
         }
 
         void appendSnapshots(Collection<CdoSnapshot> snapshots) {
@@ -338,11 +369,15 @@ class ShadowQueryRunner {
         private final List<Shadow> shadows;
         private final List<CdoSnapshot> filledGapsSnapshots;
         private final ShadowStats queryStats;
+        final boolean hasNextFrame;
+        final int snapshotsCount;
 
-        ShadowQueryResult(List<Shadow> shadows, List<CdoSnapshot> filledGapsSnapshots, ShadowStats queryStats) {
+        ShadowQueryResult(List<Shadow> shadows, List<CdoSnapshot> filledGapsSnapshots, ShadowStats queryStats, boolean hasNextFrame, int snapshotsCount) {
             this.shadows = shadows;
             this.filledGapsSnapshots = filledGapsSnapshots;
             this.queryStats = queryStats;
+            this.hasNextFrame = hasNextFrame;
+            this.snapshotsCount = snapshotsCount;
         }
 
         List<Shadow> getShadows() {

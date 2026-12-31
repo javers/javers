@@ -94,8 +94,8 @@ class JaversRepositoryShadowE2ETest extends JaversRepositoryE2ETest {
         query.firstFrameStats().get().dbQueriesCount == 1
         query.firstFrameStats().get().allSnapshotsCount == 5
 
-        query.streamStats().get().shadowQueriesCount == 5
-        query.streamStats().get().dbQueriesCount == 5
+        query.streamStats().get().shadowQueriesCount == 4
+        query.streamStats().get().dbQueriesCount == 4
         query.streamStats().get().allSnapshotsCount == 20
     }
 
@@ -152,8 +152,8 @@ class JaversRepositoryShadowE2ETest extends JaversRepositoryE2ETest {
             assert it.entityRef.id == 2
         }
 
-        query.streamStats().get().shadowQueriesCount == 4
-        query.streamStats().get().dbQueriesCount == 5
+        query.streamStats().get().shadowQueriesCount == 3
+        query.streamStats().get().dbQueriesCount == 4
         query.streamStats().get().deepPlusGapsFilled == 1
     }
 
@@ -206,6 +206,80 @@ class JaversRepositoryShadowE2ETest extends JaversRepositoryE2ETest {
         query     << [
                 byInstanceId(1, SnapshotEntity).build(),
                 byClass(SnapshotEntity).build()]
+    }
+
+    @Unroll
+    def "should return all Shadows when Entity and its ValueObject are changed together, querying by #queryType with snapshotQueryLimit = #snapshotQueryLimit"() {
+        given:
+        def e = new SnapshotEntity(id: 1, valueObjectRef: new DummyAddress())
+        10.times {
+            e.intProperty = it
+            e.valueObjectRef.street = "street " + it
+            javers.commit("a", e)
+        }
+
+        when:
+        def shadows = javers.findShadows(query.snapshotQueryLimit(snapshotQueryLimit).build())
+
+        then:
+        shadows.collect { commitSeq(it.commitMetadata) } == (10..1)
+        shadows.collect { it.get().intProperty } == (9..0)
+        shadows.collect { it.get().valueObjectRef.street } == (9..0).collect { "street " + it }
+
+        where:
+        [queryType, snapshotQueryLimit] << [["InstanceId", "Class"], [1, 3, 10, 100]].combinations()
+        query = queryType == "Class" ? byClass(SnapshotEntity) : byInstanceId(1, SnapshotEntity)
+    }
+
+    @Unroll
+    def "should return all Shadows when only a ValueObject is changed, querying by #queryType with snapshotQueryLimit = #snapshotQueryLimit"() {
+        given:
+        def e = new SnapshotEntity(id: 1, intProperty: 5, valueObjectRef: new DummyAddress())
+        10.times {
+            e.valueObjectRef.street = "street " + it
+            javers.commit("a", e)
+        }
+
+        when:
+        def shadows = javers.findShadows(query.snapshotQueryLimit(snapshotQueryLimit).build())
+
+        then:
+        shadows.collect { commitSeq(it.commitMetadata) } == (10..1)
+        shadows.every { it.get().intProperty == 5 }
+        shadows.collect { it.get().valueObjectRef.street } == (9..0).collect { "street " + it }
+
+        where:
+        [queryType, snapshotQueryLimit] << [["InstanceId", "Class"], [1, 3, 10, 100]].combinations()
+        query = queryType == "Class" ? byClass(SnapshotEntity) : byInstanceId(1, SnapshotEntity)
+    }
+
+    @Unroll
+    def "should restore complete Shadows when a commit is split between frames, snapshotQueryLimit = #snapshotQueryLimit"() {
+        given:
+        def ref = new SnapshotEntity(id: 2, valueObjectRef: new DummyAddress())
+        def e = new SnapshotEntity(id: 1, entityRef: ref, valueObjectRef: new DummyAddress())
+        5.times {
+            [e, ref].each { entity ->
+                entity.intProperty = it
+                entity.valueObjectRef.street = "street " + it
+            }
+            javers.commit("a", e)
+        }
+
+        when:
+        def shadows = javers.findShadows(byClass(SnapshotEntity).snapshotQueryLimit(snapshotQueryLimit).build())
+
+        then:
+        shadows.size() == 10
+        [1, 2].each { id ->
+            def history = shadows.findAll { it.get().id == id }
+            assert history.collect { commitSeq(it.commitMetadata) } == (5..1)
+            assert history.collect { it.get().intProperty } == (4..0)
+            assert history.collect { it.get().valueObjectRef.street } == (4..0).collect { "street " + it }
+        }
+
+        where:
+        snapshotQueryLimit << [1, 2, 3, 5, 7]
     }
 
     def "should return nothing when querying with non-existing commitId"() {
