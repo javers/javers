@@ -279,8 +279,8 @@ class JaversRepositoryShadowE2ETest extends JaversRepositoryE2ETest {
         then:
         shadows.size() == 3
         shadows.each {
-            it instanceof DummyAddress
-            it.networkAddress instanceof DummyNetworkAddress
+            assert it instanceof DummyAddress
+            assert it.networkAddress instanceof DummyNetworkAddress
         }
 
         shadows[0].city == "Rome"
@@ -617,8 +617,8 @@ class JaversRepositoryShadowE2ETest extends JaversRepositoryE2ETest {
 
         shadows.size() == 50
         shadows.each {
-            it instanceof SnapshotEntity
-            it.valueObjectRef instanceof DummyAddress
+            assert it instanceof SnapshotEntity
+            assert it.valueObjectRef instanceof DummyAddress
         }
         shadows.first().valueObjectRef.city == "49"
         shadows.last().valueObjectRef.city == "0"
