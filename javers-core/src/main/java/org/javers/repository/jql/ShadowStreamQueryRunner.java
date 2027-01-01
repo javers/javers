@@ -49,6 +49,7 @@ class ShadowStreamQueryRunner {
         private JqlQuery awaitingQuery;
         private ShadowStreamStats streamStats = new ShadowStreamStats();
         private final List<CdoSnapshot> filledGapsSnapshots = new ArrayList<>();
+        private boolean noMorePages;
         private final int snapshotBatchSize;
         private final int shadowsLimit;
 
@@ -59,7 +60,7 @@ class ShadowStreamQueryRunner {
             queryCompiler.compile(initialQuery); //not nice, but required by changeToAggregated
             initialQuery.changeToAggregatedIfEntityQuery();
 
-            this.awaitingQuery = initialQuery.changeLimit(this.snapshotBatchSize, 0);
+            this.awaitingQuery = initialQuery.changeLimit(limitPlusOne(this.snapshotBatchSize), 0);
             this.shadowsLimit = shadowsLimit;
         }
 
@@ -77,8 +78,21 @@ class ShadowStreamQueryRunner {
             streamStats.addNextFrameStats(result.getQueryStats());
             filledGapsSnapshots.addAll(result.getFilledGapsSnapshots());
 
-            awaitingQuery = currentQuery.nextQueryForStream();
+            noMorePages = !result.hasNextFrame;
+            awaitingQuery = nextQuery(currentQuery, result.snapshotsCount);
             return result.getShadows();
+        }
+
+        private JqlQuery nextQuery(JqlQuery current, int snapshotsCount) {
+            int limit = current.getQueryParams().limit();
+            int skip = current.getQueryParams().skip();
+
+            boolean commitBiggerThanLimit = snapshotsCount == 0;
+            return current.changeLimit(commitBiggerThanLimit ? limit * 2 : limitPlusOne(snapshotBatchSize), skip + snapshotsCount);
+        }
+
+        private int limitPlusOne(int limit) {
+            return limit == Integer.MAX_VALUE ? limit : limit + 1;
         }
 
         Iterator<Shadow> lazyIterator() {
@@ -89,7 +103,6 @@ class ShadowStreamQueryRunner {
             private boolean terminated = false;
             Deque<Shadow> shadowsToGo = new ArrayDeque<>();
             private int nextIdx = 0;
-            private boolean noMorePages;
 
             @Override
             public boolean hasNext() {
@@ -99,27 +112,10 @@ class ShadowStreamQueryRunner {
                     return false;
                 }
 
-                if (shadowsToGo.size() > 0) {
-                    return true;
-                } else {
-                    if (noMorePages) {
-                        return false;
-                    }
-                    else {
-                        List<Shadow> nextPage = loadNextPage();
-                        if (nextPage.size() < snapshotBatchSize) {
-                            noMorePages = true;
-                        }
-
-                        if (nextPage.size() == 0) {
-                            terminate();
-                            return false;
-                        } else {
-                            shadowsToGo.addAll(nextPage);
-                        }
-                        return true;
-                    }
+                while (shadowsToGo.isEmpty() && !noMorePages) {
+                    shadowsToGo.addAll(loadNextPage());
                 }
+                return !shadowsToGo.isEmpty();
             }
 
             private void terminate() {

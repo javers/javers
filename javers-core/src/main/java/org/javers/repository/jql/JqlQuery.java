@@ -45,10 +45,6 @@ public class JqlQuery {
         this.shadowScopeDef = shadowScope;
     }
 
-    JqlQuery nextQueryForStream() {
-        return new JqlQuery(filterDefinition, queryParams.nextPage(), shadowScopeDef);
-    }
-
     void validate(CommitIdGenerator commitIdGenerator){
         if (queryParams.toCommitId().isPresent() &&
             commitIdGenerator != CommitIdGenerator.SYNCHRONIZED_SEQUENCE)
