@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 /**
  * Fake impl of JaversRepository
@@ -141,6 +142,9 @@ public class InMemoryRepository implements JaversRepository {
         if (queryParams.authorLikeIgnoreCase().isPresent()) {
             snapshots = filterSnapshotsByAuthorLikeIgnoreCase(snapshots, queryParams.authorLikeIgnoreCase().get());
         }
+        if (!queryParams.excludedAuthorsIgnoreCase().isEmpty()) {
+            snapshots = filterSnapshotsByExcludedAuthorsIgnoreCase(snapshots, queryParams.excludedAuthorsIgnoreCase());
+        }
         if (hasDates(queryParams)) {
             snapshots = filterSnapshotsByCommitDate(snapshots, queryParams);
         }
@@ -174,6 +178,14 @@ public class InMemoryRepository implements JaversRepository {
     private List<CdoSnapshot> filterSnapshotsByAuthorLikeIgnoreCase(List<CdoSnapshot> snapshots, final String author) {
         return Lists.positiveFilter(snapshots, snapshot -> snapshot.getCommitMetadata().getAuthor().toLowerCase(Locale.ROOT)
                 .contains(author.toLowerCase(Locale.ROOT)));
+    }
+
+    private List<CdoSnapshot> filterSnapshotsByExcludedAuthorsIgnoreCase(List<CdoSnapshot> snapshots, final Set<String> excludedAuthors) {
+        Set<String> lowerExcludedAuthors = excludedAuthors.stream()
+                .map(author -> author.toLowerCase(Locale.ROOT))
+                .collect(Collectors.toSet());
+        return Lists.positiveFilter(snapshots, snapshot -> !lowerExcludedAuthors.contains(
+                snapshot.getCommitMetadata().getAuthor().toLowerCase(Locale.ROOT)));
     }
 
     private List<CdoSnapshot> filterSnapshotsByCommitDate(List<CdoSnapshot> snapshots, final QueryParams queryParams) {

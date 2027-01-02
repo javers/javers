@@ -115,6 +115,14 @@ class SnapshotQuery {
 
         queryParams.authorLikeIgnoreCase().ifPresent(author -> selectBuilder.andLike("LOWER(" + COMMIT_AUTHOR + ")", "%"+author.toLowerCase(Locale.ROOT)+"%"));
 
+        if (!queryParams.excludedAuthorsIgnoreCase().isEmpty()) {
+            List<String> lowerAuthors = queryParams.excludedAuthorsIgnoreCase().stream()
+                    .map(author -> author.toLowerCase(Locale.ROOT))
+                    .collect(Collectors.toList());
+            String placeholders = String.join(",", Collections.nCopies(lowerAuthors.size(), "?"));
+            selectBuilder.and("LOWER(" + COMMIT_AUTHOR + ") NOT IN (" + placeholders + ")", listParam(lowerAuthors));
+        }
+
         if (queryParams.commitProperties().size() > 0) {
             for (Map.Entry<String, Collection<String>> commitProperty : queryParams.commitProperties().entrySet()) {
                 addCommitPropertyFilter(selectBuilder, commitProperty.getKey(), commitProperty.getValue());

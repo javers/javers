@@ -15,6 +15,7 @@ import org.javers.core.metamodel.type.EntityType
 import org.javers.core.model.*
 import org.javers.core.model.SnapshotEntity.DummyEnum
 import org.javers.repository.api.JaversRepository
+import org.javers.repository.api.QueryParamsBuilder
 import org.javers.repository.api.SnapshotIdentifier
 import org.javers.repository.inmemory.InMemoryRepository
 import org.javers.repository.jql.InstanceIdDTO
@@ -1064,6 +1065,68 @@ class JaversRepositoryE2ETest extends Specification {
             [instanceId(4, DummyUserDetails), instanceId(4, SnapshotEntity),
              instanceId(2, DummyUserDetails), instanceId(2, SnapshotEntity)]
         ]
+    }
+
+    /** test for {@link QueryBuilder#excludeAuthorsIgnoreCase} */
+    @Unroll
+    def "should query for #what snapshots excluding given authors ignoring case"() {
+        given:
+        javers.commit("Jim", new SnapshotEntity(id: 1))
+        javers.commit("Jim", new DummyUserDetails(id: 1))
+        javers.commit("Jimmy", new SnapshotEntity(id: 2))
+        javers.commit("Pam", new SnapshotEntity(id: 3))
+        javers.commit("Pam", new DummyUserDetails(id: 3))
+        javers.commit("unauthenticated", new SnapshotEntity(id: 4))
+        javers.commit("bot+1.job", new SnapshotEntity(id: 5))
+
+        when:
+        def snapshots = javers.findSnapshots(query)
+
+        then:
+        snapshots*.globalId == expectedResult
+
+        where:
+        what << ["Entity", "any", "Entity with empty exclusion", "Entity combined with byAuthorLikeIgnoreCase"]
+        query << [
+            byClass(SnapshotEntity).excludeAuthorsIgnoreCase(["JIM", "UNAUTHENTICATED", "BOT+1.JOB"]).build(),
+            anyDomainObject().excludeAuthorsIgnoreCase(["jim", "UnAuthenticated", "bot+1.job"]).build(),
+            byClass(SnapshotEntity).excludeAuthorsIgnoreCase([]).build(),
+            byClass(SnapshotEntity).byAuthorLikeIgnoreCase("jim").excludeAuthorsIgnoreCase(["JIM"]).build()
+        ]
+        expectedResult << [
+            [instanceId(3, SnapshotEntity), instanceId(2, SnapshotEntity)],
+            [instanceId(3, DummyUserDetails), instanceId(3, SnapshotEntity), instanceId(2, SnapshotEntity)],
+            [instanceId(5, SnapshotEntity), instanceId(4, SnapshotEntity), instanceId(3, SnapshotEntity),
+             instanceId(2, SnapshotEntity), instanceId(1, SnapshotEntity)],
+            [instanceId(2, SnapshotEntity)]
+        ]
+    }
+
+    /** test for {@link QueryBuilder#excludeAuthorsIgnoreCase} */
+    def "should preserve excludedAuthorsIgnoreCase when copying QueryParams and reject null arguments"() {
+        given:
+        def params = QueryParamsBuilder.withLimit(10)
+                .excludeAuthorsIgnoreCase(["Alice", "Bob"])
+                .build()
+
+        when:
+        def copied = QueryParamsBuilder.copy(params).build()
+
+        then:
+        copied.excludedAuthorsIgnoreCase() == ["Alice", "Bob"] as Set
+        copied.toString().contains("excludedAuthorsIgnoreCase")
+
+        when:
+        byClass(SnapshotEntity).excludeAuthorsIgnoreCase(null)
+
+        then:
+        thrown(IllegalArgumentException)
+
+        when:
+        byClass(SnapshotEntity).excludeAuthorsIgnoreCase(["Alice", null])
+
+        then:
+        thrown(IllegalArgumentException)
     }
 
     def "should return empty map of commit properties if snapshot was commited without properties"() {
