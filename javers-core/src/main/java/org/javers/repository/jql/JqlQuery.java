@@ -159,6 +159,21 @@ public class JqlQuery {
         return queryParams.isAggregate();
     }
 
+    /**
+     * True if filters can skip a snapshot which is newer than another snapshot of the same object, selected by this query.
+     */
+    boolean canSkipSnapshots() {
+        return queryParams.author().isPresent() ||
+               queryParams.authorLikeIgnoreCase().isPresent() ||
+               !queryParams.commitProperties().isEmpty() ||
+               !queryParams.commitPropertiesLike().isEmpty() ||
+               !queryParams.changedProperties().isEmpty() ||
+               !queryParams.commitIds().isEmpty() ||
+               queryParams.version().isPresent() ||
+               queryParams.toVersion().isPresent() ||
+               queryParams.snapshotType().isPresent();
+    }
+
     public int getMaxGapsToFill() {
         return shadowScopeDef.getMaxGapsToFill();
     }

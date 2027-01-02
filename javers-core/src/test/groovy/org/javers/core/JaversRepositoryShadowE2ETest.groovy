@@ -486,6 +486,102 @@ class JaversRepositoryShadowE2ETest extends JaversRepositoryE2ETest {
         }
     }
 
+    @Unroll
+    def "should not return outdated Value Object when its newer snapshot is skipped by #filter filter"() {
+        given:
+        def address = new DummyAddress(city: "London")
+        def entity = new SnapshotEntity(id: 1, intProperty: 100, valueObjectRef: address)
+        javers.commit("ann", entity, [source: "web"])
+
+        address.city = "Paris"
+        javers.commit("bob", entity, [source: "batch"])
+
+        entity.intProperty = 200
+        javers.commit("ann", entity, [source: "web"])
+
+        when:
+        def shadows = javers.findShadows(query.build())
+
+        then:
+        shadows.collect{ commitSeq(it.commitMetadata) } == [3, 1]
+        shadows.collect{ it.get().intProperty } == [200, 100]
+        shadows.collect{ it.get().valueObjectRef.city } == ["Paris", "London"]
+
+        where:
+        filter                       | query
+        "byAuthor"                   | byInstanceId(1, SnapshotEntity).byAuthor("ann")
+        "byAuthor (byClass)"         | byClass(SnapshotEntity).byAuthor("ann")
+        "byAuthor (COMMIT_DEEP)"     | byInstanceId(1, SnapshotEntity).byAuthor("ann").withScopeCommitDeep()
+        "byAuthor (DEEP_PLUS)"       | byInstanceId(1, SnapshotEntity).byAuthor("ann").withScopeDeepPlus()
+        "byAuthorLikeIgnoreCase"     | byInstanceId(1, SnapshotEntity).byAuthorLikeIgnoreCase("ANN")
+        "withCommitProperty"         | byInstanceId(1, SnapshotEntity).withCommitProperty("source", "web")
+        "withCommitPropertyLike"     | byInstanceId(1, SnapshotEntity).withCommitPropertyLike("source", "WE")
+    }
+
+    def "should not return outdated Entity when its newer snapshot is skipped by a filter"() {
+        given:
+        def address = new DummyAddress(city: "London")
+        def entity = new SnapshotEntity(id: 1, intProperty: 100, valueObjectRef: address)
+        javers.commit("ann", entity)
+
+        entity.intProperty = 200
+        javers.commit("bob", entity)
+
+        address.city = "Paris"
+        javers.commit("ann", entity)
+
+        when:
+        def shadows = javers.findShadows(byInstanceId(1, SnapshotEntity).byAuthor("ann").build())
+
+        then:
+        shadows.collect{ commitSeq(it.commitMetadata) } == [3, 1]
+        shadows.collect{ it.get().intProperty } == [200, 100]
+        shadows.collect{ it.get().valueObjectRef.city } == ["Paris", "London"]
+    }
+
+    def "should return Value Object state from each commit when many snapshots are skipped by a filter"() {
+        given:
+        def address = new DummyAddress(city: "0")
+        def entity = new SnapshotEntity(id: 1, valueObjectRef: address)
+        javers.commit("ann", entity)
+
+        (1..40).each {
+            address.city = it
+            javers.commit("bob", entity)
+
+            if (it % 10 == 0) {
+                entity.intProperty = it
+                javers.commit("ann", entity)
+            }
+        }
+
+        when:
+        def shadows = javers.findShadows(byInstanceId(1, SnapshotEntity).byAuthor("ann").build()).collect{it.get()}
+
+        then:
+        shadows.collect{ it.intProperty } == [40, 30, 20, 10, 0]
+        shadows.collect{ it.valueObjectRef.city } == ["40", "30", "20", "10", "0"]
+    }
+
+    def "should run one additional query to check that no snapshot is skipped by a filter"() {
+        given:
+        5.times { id ->
+            def entity = new SnapshotEntity(id: id, valueObjectRef: new DummyAddress(city: "London"))
+            javers.commit("ann", entity)
+
+            entity.intProperty = 5
+            javers.commit("ann", entity)
+        }
+
+        when:
+        def query = byClass(SnapshotEntity).byAuthor("ann").build()
+        def shadows = javers.findShadows(query)
+
+        then:
+        shadows.size() == 10
+        query.streamStats().get().dbQueriesCount == 2
+    }
+
     def "should run aggregate query when loading entity refs (using implicit CHILD_VALUE_OBJECT scope)"(){
       given:
       def ref = new SnapshotEntity(id: 2, valueObjectRef: new DummyAddress(city: "London"))
