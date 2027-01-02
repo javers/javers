@@ -27,6 +27,7 @@ public class QueryParamsBuilder {
     private Long toVersion;
     private String author;
     private String authorLikeIgnoreCase;
+    private Set<String> excludedAuthorsIgnoreCase = new LinkedHashSet<>();
     private boolean aggregate;
     private Map<String, Collection<String>> commitProperties = new HashMap<>();
     private Map<String,String> commitPropertiesLike = new HashMap<>();
@@ -49,6 +50,7 @@ public class QueryParamsBuilder {
         that.toVersion().ifPresent((it -> copy.toVersion(it)));
         that.author().ifPresent((it -> copy.author(it)));
         that.authorLikeIgnoreCase().ifPresent(it -> copy.authorLikeIgnoreCase(it));
+        copy.excludeAuthorsIgnoreCase(that.excludedAuthorsIgnoreCase());
         copy.withChildValueObjects(that.isAggregate());
         copy.commitProperties = that.commitProperties();
         copy.commitPropertiesLike = that.commitPropertiesLike();
@@ -257,11 +259,23 @@ public class QueryParamsBuilder {
         return this;
     }
 
+    /**
+     * @see QueryBuilder#excludeAuthorsIgnoreCase(Collection)
+     */
+    public QueryParamsBuilder excludeAuthorsIgnoreCase(Collection<String> authors) {
+        Validate.argumentIsNotNull(authors);
+        for (String author : authors) {
+            Validate.argumentIsNotNull(author);
+            this.excludedAuthorsIgnoreCase.add(author);
+        }
+        return this;
+    }
+
     private static void checkLimit(int limit) {
         Validate.argumentCheck(limit > 0, "Limit is not a positive number.");
     }
 
     public QueryParams build() {
-        return new QueryParams(limit, skip, from, fromInstant, to, toInstant, commitIds, version, fromVersion, toVersion,  author, authorLikeIgnoreCase, commitProperties, commitPropertiesLike, aggregate, changedProperties, toCommitId, snapshotType, loadCommitProps, snapshotQueryLimit);
+        return new QueryParams(limit, skip, from, fromInstant, to, toInstant, commitIds, version, fromVersion, toVersion,  author, authorLikeIgnoreCase, excludedAuthorsIgnoreCase, commitProperties, commitPropertiesLike, aggregate, changedProperties, toCommitId, snapshotType, loadCommitProps, snapshotQueryLimit);
     }
 }

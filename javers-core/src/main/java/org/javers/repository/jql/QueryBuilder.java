@@ -658,6 +658,18 @@ public class QueryBuilder {
         return this;
     }
 
+    /**
+     * Excludes snapshots committed by any of the given authors (whole-name match, ignoring case).
+     * <br/><br/>
+     *
+     * Equivalent to SQL clause: WHERE lower(author) NOT IN (lower(a1), lower(a2), ...)
+     */
+    public QueryBuilder excludeAuthorsIgnoreCase(Collection<String> authors) {
+        Validate.argumentIsNotNull(authors);
+        queryParamsBuilder.excludeAuthorsIgnoreCase(authors);
+        return this;
+    }
+
     public JqlQuery build() {
         return new JqlQuery(filter, queryParamsBuilder.build(), new ShadowScopeDefinition(shadowScope, maxGapsToFill));
     }

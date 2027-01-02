@@ -6,6 +6,7 @@ import com.mongodb.client.*;
 import com.google.gson.JsonObject;
 import com.mongodb.BasicDBObject;
 import com.mongodb.client.model.Filters;
+import org.bson.BsonRegularExpression;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.javers.common.string.RegexEscape;
@@ -467,6 +468,12 @@ public class MongoRepository implements JaversRepository, ConfigurationAware {
             if (params.authorLikeIgnoreCase().isPresent()) {
                 query = Filters.and(query, new BasicDBObject(COMMIT_AUTHOR,
                         new BasicDBObject("$regex", ".*" + RegexEscape.escape(params.authorLikeIgnoreCase().get().toLowerCase(Locale.ROOT)) + ".*").append("$options", "i")));
+            }
+            if (!params.excludedAuthorsIgnoreCase().isEmpty()) {
+                List<BsonRegularExpression> excludedAuthorPatterns = params.excludedAuthorsIgnoreCase().stream()
+                        .map(author -> new BsonRegularExpression("^" + RegexEscape.escape(author) + "$", "i"))
+                        .collect(Collectors.toList());
+                query = Filters.and(query, Filters.nin(COMMIT_AUTHOR, excludedAuthorPatterns));
             }
             if (!params.commitProperties().isEmpty()) {
                 query = addCommitPropertiesFilter(query, params.commitProperties());

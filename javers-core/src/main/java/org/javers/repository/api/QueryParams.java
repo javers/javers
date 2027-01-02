@@ -32,6 +32,7 @@ public class QueryParams {
     private final Long toVersion;
     private final String author;
     private final String authorLikeIgnoreCase;
+    private final Set<String> excludedAuthorsIgnoreCase;
     private final Map<String, Collection<String>> commitProperties;
     private final Map<String, String> commitPropertiesLike;
     private final boolean aggregate;
@@ -40,7 +41,7 @@ public class QueryParams {
     private final boolean loadCommitProps;
     private final Integer snapshotQueryLimit;
 
-    QueryParams(int limit, int skip, LocalDateTime from, Instant fromInstant, LocalDateTime to, Instant toInstant, Set<CommitId> commitIds, Long version, Long fromVersion, Long toVersion, String author, String authorLikeIgnoreCase, Map<String, Collection<String>> commitProperties, Map<String,String> commitPropertiesLike, boolean aggregate, Set<String> changedProperties, CommitId toCommitId, SnapshotType snapshotType, boolean loadCommitProps, Integer snapshotQueryLimit) {
+    QueryParams(int limit, int skip, LocalDateTime from, Instant fromInstant, LocalDateTime to, Instant toInstant, Set<CommitId> commitIds, Long version, Long fromVersion, Long toVersion, String author, String authorLikeIgnoreCase, Set<String> excludedAuthorsIgnoreCase, Map<String, Collection<String>> commitProperties, Map<String,String> commitPropertiesLike, boolean aggregate, Set<String> changedProperties, CommitId toCommitId, SnapshotType snapshotType, boolean loadCommitProps, Integer snapshotQueryLimit) {
         this.snapshotQueryLimit = snapshotQueryLimit;
         this.limit = limit;
         this.skip = skip;
@@ -54,6 +55,7 @@ public class QueryParams {
         this.toVersion = toVersion;
         this.author = author;
         this.authorLikeIgnoreCase = authorLikeIgnoreCase;
+        this.excludedAuthorsIgnoreCase = Collections.unmodifiableSet(excludedAuthorsIgnoreCase);
         this.commitProperties = Collections.unmodifiableMap(commitProperties);
         this.aggregate = aggregate;
         this.changedProperties = Collections.unmodifiableSet(changedProperties);
@@ -196,6 +198,13 @@ public class QueryParams {
     }
 
     /**
+     * @see QueryBuilder#excludeAuthorsIgnoreCase(Collection)
+     */
+    public Set<String> excludedAuthorsIgnoreCase() {
+        return Collections.unmodifiableSet(excludedAuthorsIgnoreCase);
+    }
+
+    /**
      * @see QueryBuilder#withChildValueObjects()
      */
     public boolean isAggregate() {
@@ -229,6 +238,7 @@ public class QueryParams {
                 "toVersion", toVersion,
                 "author", author,
                 "authorLikeIgnoreCase", authorLikeIgnoreCase,
+                "excludedAuthorsIgnoreCase", excludedAuthorsIgnoreCase,
                 "commitProperties", commitProperties,
                 "commitPropertiesLike", commitPropertiesLike,
                 "snapshotType", snapshotType,
